@@ -4,10 +4,19 @@
 
 GovVote is an on-chain DAO voting dApp for EVM chains. Voting is token-weighted, and voting power is read from a block-number snapshot (OpenZeppelin `ERC20Votes`). There is no owner, no proposal execution, and every configuration parameter is `immutable` after deploy.
 
+## Live on Sepolia
+
+Deployed on 23 December 2026 to Sepolia, a public Ethereum testnet. Source code for both contracts is verified on Etherscan:
+
+- GovToken: [`0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`](https://sepolia.etherscan.io/address/0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156#code)
+- GovVote: [`0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`](https://sepolia.etherscan.io/address/0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636#code)
+
+Nobody has delegated yet and there are no proposals on Sepolia. Transactions, gas and the out-of-gas incident are recorded in [docs/sepolia-deployment.md](docs/sepolia-deployment.md) (Vietnamese).
+
 ## Status
 
-- Chain profiles support **Anvil (31337)** and **Sepolia (11155111)**. Live-chain testing uses isolated local Anvil; Sepolia support is checked with fixtures only.
-- **Not deployed to Sepolia** or any other testnet/mainnet.
+- Chain profiles support **Anvil (31337)** and **Sepolia (11155111)**. Automated tests use isolated local Anvil; the Sepolia profile of the frontend and CLI is still checked with fixtures only.
+- **Contracts deployed to Sepolia only.** Not on mainnet or any other network. The frontend is not hosted.
 - **No independent security audit.** It is a learning project; the GOV token has no monetary value.
 
 ## Supported chains
@@ -21,7 +30,7 @@ The CLI and frontend share [shared/chains.ts](shared/chains.ts). Mainnet (1) and
 
 64 is a conservative public-testnet confirmation policy, not a finality guarantee. Sepolia verification may lag roughly 13 minutes (64 × 12 seconds = 768 seconds, an estimate). Both labels describe bytecode, token linkage and event/storage consistency observed through an RPC; neither certifies authenticity, audited code or Etherscan source verification. See [threat model](docs/threat-model.md).
 
-Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; both default to 31337. Sepolia requires an explicit `VITE_RPC_URL` / `GOV_RPC_URL` and the correct contract addresses. No public RPC endpoint is supplied automatically. Strict CLI `GOV_CONFIRMATIONS` overrides the profile default; legacy tally uses the profile default. Explorer links appear only on profiles with an explorer. Deployment scripts remain local-only in this phase; this is configuration preparation, **not a Sepolia deployment or an audit**.
+Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; both default to 31337. Sepolia requires an explicit `VITE_RPC_URL` / `GOV_RPC_URL` and the correct contract addresses. No public RPC endpoint is supplied automatically. Strict CLI `GOV_CONFIRMATIONS` overrides the profile default; legacy tally uses the profile default. Explorer links appear only on profiles with an explorer. `Deploy.s.sol` accepts only Anvil and Sepolia; `SeedDemo.s.sol` is local-only. The contracts are on Sepolia, but they are **not audited**.
 
 ## Screenshots
 
@@ -41,7 +50,7 @@ flowchart LR
   FE -->|"request signature"| Wallet["MetaMask<br/>injected provider"]
   FE -->|"read-only"| ReadRPC["Configured read RPC<br/>primary / fallback"]
   Wallet -->|"signed transactions"| WalletRPC["MetaMask network RPC"]
-  subgraph chain["EVM profiles: Anvil 31337 / Sepolia 11155111<br/>Sepolia not deployed"]
+  subgraph chain["EVM profiles: Anvil 31337 / Sepolia 11155111<br/>Contracts live on Sepolia"]
     GT["GovToken<br/>fixed supply, no owner"]
     GV["GovVote<br/>propose / castVote / state"]
     GV -->|"past votes / supply"| GT
@@ -98,7 +107,7 @@ forge test -vv
 forge snapshot --check --fuzz-seed 0x1 --threads 1   # gas report; match CI seed, threads and tool versions
 ```
 
-Parallel fuzzing makes gas measurements depend on both the seed and the thread count. Compare `.gas-snapshot` only with the same seed, thread count, Foundry 1.7.1 and solc 0.8.28. Regenerate it with `forge snapshot --fuzz-seed 0x1 --threads 1`. These pins apply only to snapshots; `forge test` continues to fuzz with random inputs.
+Parallel fuzzing makes gas measurements depend on both the seed and the thread count. Compare `.gas-snapshot` only with the same seed, thread count, Foundry 1.7.1 and solc 0.8.28. Regenerate it with `forge snapshot --fuzz-seed 0x1 --threads 1`. These pins apply only to snapshots; `forge test` continues to fuzz with random inputs. These figures use gas rules from before the Glamsterdam upgrade, so deploying and writing new storage cost more on Sepolia today.
 
 **2. Start Anvil** (in its own terminal; its startup output prints test keys, so it is discarded)
 
@@ -123,7 +132,7 @@ DEMO_DAVID=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 \
   --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 ```
 
-The full demo lifecycle (delegate, propose, mine blocks, vote) is in [docs/phase1-demo-report.md](docs/phase1-demo-report.md), sections 5 and 6b. A future testnet deploy will sign with a Foundry keystore (`cast wallet import ... --interactive`); a raw private key is never passed on the command line.
+The full demo lifecycle (delegate, propose, mine blocks, vote) is in [docs/phase1-demo-report.md](docs/phase1-demo-report.md), sections 5 and 6b. The Sepolia deploy was signed with a Foundry keystore (`cast wallet import ... --interactive`); a raw private key is never passed on the command line.
 
 **4. Run the frontend**
 
@@ -145,9 +154,9 @@ GOV_VOTE=<GovVote address> npm run verify
 
 Exit code 0 means VERIFIED, 1 means MISMATCH, 2 means a configuration or RPC error; strict mode also returns 3 for INCOMPLETE. `GOV_RPC_URL` overrides the default `http://127.0.0.1:8545`. Without `GOV_PROPOSAL_ID` the CLI runs the legacy tally mode; setting `GOV_PROPOSAL_ID` (with `GOV_TOKEN`) runs the strict per-proposal check.
 
-## Testnet deployment procedure (not executed)
+## Testnet deployment procedure (executed 23 December 2026)
 
-Sepolia is **not deployed**. Follow [the Vietnamese Sepolia runbook](docs/sepolia-runbook.md) only with Owner approval: prepare the `govvote-deployer` keystore, check chain ID 11155111, deployer and balance, dry-run **without** `--broadcast`, then obtain Owner confirmation before broadcasting with `--account govvote-deployer`. No raw private key is passed on the command line.
+The contracts are already on Sepolia; running the deploy again would create new ones. For any future deploy, follow [the Vietnamese Sepolia runbook](docs/sepolia-runbook.md) only with Owner approval: prepare the `govvote-deployer` keystore, check chain ID 11155111, deployer and balance, dry-run **without** `--broadcast`, then obtain Owner confirmation before broadcasting with `--account govvote-deployer`. The broadcast also needs `--skip-simulation`, because Foundry 1.7.1 simulates with older gas rules and sets the gas limit too low. No raw private key is passed on the command line.
 
 Sepolia requires `TOKEN_RECIPIENT` to equal the actual broadcaster, which receives all 1,000,000 GOV; Owner later confirms each of four transfers separately. SeedDemo is local-only. Read balances/configuration back after each step. Strict verification may lag approximately 13 minutes for 64 confirmations (12-second block estimate, not a finality guarantee).
 
@@ -200,7 +209,7 @@ Documents (mostly in Vietnamese):
 
 ## Roadmap (not done yet)
 
-- Sepolia deploy with source verification on Etherscan
+- Delegation and a full voting lifecycle on Sepolia
 - Continuous integration (CI)
 - Public hosting of the frontend
 

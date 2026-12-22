@@ -18,7 +18,8 @@ Nguồn: [run 43744115832](https://github.com/tienmanh28/GovVote/actions/runs/43
 - **Fuzz / invariant:** [foundry.toml](../foundry.toml) cấu hình 1.000 runs mỗi fuzz test, invariant 256 runs × depth 50; [báo cáo Phase 2A](phase2a-invariant-report.md) ghi 3 fuzz test và 6 invariant I1–I6. Độ sâu hữu hạn, không phải chứng minh hình thức.
 - **Mutation thủ công:** [báo cáo Phase 2B](phase2b-verify-report.md), mục Mutation test: tạm bỏ dedupe `continue`, ca trùng log thất bại (tally lệch 800.000 GOV); khôi phục hash file và 9/9 test giai đoạn đó xanh. Đây là một ca mutation lịch sử của verifier, không phải mutation score toàn repo hoặc bước CI hiện hành.
 - **Verify module dùng chung CLI/browser:** [shared/verification](../shared/verification) đối chiếu event/storage/state/quorum tại anchor H; EIP-1898 ghim blockHash, bounded HTTP body mặc định 5 MiB trước parse; thiếu bằng chứng không được VERIFIED. [Threat model](threat-model.md) nêu RPC có thể nói dối nhất quán và fork sau anchor chưa theo dõi.
-- **Guard chain:** [Deploy.s.sol](../script/Deploy.s.sol) kiểm EXPECTED_CHAIN_ID/allowlist trước broadcast; [shared/chains.ts](../shared/chains.ts) chỉ 31337 và 11155111, mainnet bị chặn. Có guard không đồng nghĩa đã deploy Sepolia.
+- **Guard chain:** [Deploy.s.sol](../script/Deploy.s.sol) kiểm EXPECTED_CHAIN_ID/allowlist trước broadcast; [shared/chains.ts](../shared/chains.ts) chỉ 31337 và 11155111, mainnet bị chặn.
+- **Deploy Sepolia (23/12/2026):** Owner deploy và verify source trên Etherscan cho [GovToken](https://sepolia.etherscan.io/address/0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156#code) và [GovVote](https://sepolia.etherscan.io/address/0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636#code). Lần deploy đầu hết gas vì Foundry 1.7.1 mô phỏng theo luật gas trước Glamsterdam; tìm nguyên nhân từ receipt rồi deploy lại thành công. [Bằng chứng](sepolia-deployment.md). Contract CHƯA audit.
 - **CSP:** [frontend/public/_headers](../frontend/public/_headers) và [test CSP](../frontend/tests/securityPolicy.test.ts) kiểm chính sách phục vụ hosting; không cho unsafe-eval/script unsafe-inline, không wildcard connect-src. Chuẩn bị hosting chưa đồng nghĩa Cloudflare thực tế đã áp header.
 
 ## English CV bullets
@@ -27,11 +28,12 @@ Nguồn: [run 43744115832](https://github.com/tienmanh28/GovVote/actions/runs/43
 - Validated the main branch with four passing CI jobs: 54 Foundry, 177 Vitest, 37 CLI, and 67 Playwright tests on local Anvil.
 - Added fuzz and stateful invariant coverage; documented a manual mutation experiment that detected duplicate-log tally inflation.
 - Implemented shared CLI/browser verification of events against on-chain storage and state, with block-hash-pinned reads and bounded HTTP response parsing.
+- Deployed and source-verified both contracts on the Sepolia testnet (unaudited); traced a failed first deployment to post-Glamsterdam gas repricing that the local simulator did not model, and fixed it with node-side gas estimation.
 - Added deployment chain guards, explicit local/Sepolia chain profiles, and a tested CSP for hosting preparation; documented RPC trust limitations.
 
-## Chờ D2/D3/F1 — chưa được ghi thành thành tích đã hoàn tất
+## Chờ hosting và F1 — chưa được ghi thành thành tích đã hoàn tất
 
-- **D2:** chưa deploy GovToken/GovVote lên Sepolia; chưa có địa chỉ/tx Sepolia để dẫn.
-- **D3:** chưa source-verify Etherscan; hosting prep không phải deployment Cloudflare.
+- **Sepolia:** chưa ví nào delegate, chưa có proposal; không được viết là đã có người bỏ phiếu trên Sepolia.
+- **Hosting:** chưa deploy frontend; hosting prep không phải deployment Cloudflare.
 - **F1:** chưa nghiệm thu MetaMask thật hoặc điện thoại thật. Browser CI dùng mock EIP-1193; [checklist Owner](acceptance-metamask.md) chưa điền kết quả.
 - PR-D #6 (wagmi v3/audit) đang OPEN tại lúc soạn, không đưa vào thành tích main. PR-E #7 đã merge, test gate block trước nằm trong 18 E2E của main mới. Không tuyên bố npm audit main = 0.
