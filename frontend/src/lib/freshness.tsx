@@ -54,7 +54,7 @@ export function useFreshness(queries: Query[], scope: string, block?: bigint): F
 export function DataFreshness({ info }: { info: Freshness }) {
   return (
     <p
-      className="mb-3 text-xs text-slate-600 wrap-anywhere"
+      className="mb-3 text-xs text-muted wrap-anywhere"
       data-testid="data-freshness"
       data-state={info.state}
     >

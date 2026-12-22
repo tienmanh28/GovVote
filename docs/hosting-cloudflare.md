@@ -1,6 +1,6 @@
 # Chuẩn bị Cloudflare Pages — CHƯA deploy
 
-PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, kết nối tài khoản, gọi API Cloudflare hoặc deploy. Dashboard, domain, chứng chỉ TLS và MetaMask thật **chưa xác minh**; chỉ Owner thực hiện E2/F1 sau duyệt. Sepolia chưa deploy, không tự điền RPC hoặc địa chỉ như thể đã có deployment.
+PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, kết nối tài khoản, gọi API Cloudflare hoặc deploy. Dashboard, domain, chứng chỉ TLS và MetaMask thật **chưa xác minh**; chỉ Owner thực hiện E2/F1 sau duyệt. Contract đã có trên Sepolia từ 23/12/2026; địa chỉ và kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md). Frontend vẫn **chưa** hosting.
 
 ## Cấu hình build lấy từ repo
 

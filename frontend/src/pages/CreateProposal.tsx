@@ -132,7 +132,7 @@ export function CreateProposal() {
 
   const counter = (bytes: number, max: bigint | undefined, testId: string) => (
     <span
-      className={`text-xs ${max !== undefined && bytes > Number(max) ? "font-semibold text-rose-700" : "text-slate-500"}`}
+      className={`text-xs ${max !== undefined && bytes > Number(max) ? "font-semibold text-danger" : "text-muted"}`}
       data-testid={testId}
     >
       {bytes}/{max?.toString() ?? "…"} byte
@@ -146,6 +146,7 @@ export function CreateProposal() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Stat
           label="Ngưỡng tạo proposal"
+          tint="amber"
           value={threshold.data !== undefined ? formatGov(threshold.data) : "…"}
           hint="Đọc từ proposalThreshold() của contract."
         />
@@ -168,6 +169,7 @@ export function CreateProposal() {
           }
           hint="getPastVotes(ví, B−1) tại block B, cùng quy tắc với simulation."
           testId="proposal-eligibility-votes"
+          tint="teal"
         />
       </div>
       <Card>
@@ -187,13 +189,13 @@ export function CreateProposal() {
             </div>
             <input
               id="title"
-              className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
+              className="mt-1 block field min-h-11 w-full rounded-xl px-3 py-2 text-base"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               autoComplete="off"
             />
             {title.length > 0 && check.titleError && (
-              <p className="mt-1 text-sm text-rose-700">{check.titleError}</p>
+              <p className="mt-1 text-sm text-danger">{check.titleError}</p>
             )}
           </div>
           <div>
@@ -206,15 +208,15 @@ export function CreateProposal() {
             <textarea
               id="description"
               rows={6}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base"
+              className="mt-1 field block w-full rounded-xl px-3 py-2 text-base"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
             {check.descriptionError && (
-              <p className="mt-1 text-sm text-rose-700">{check.descriptionError}</p>
+              <p className="mt-1 text-sm text-danger">{check.descriptionError}</p>
             )}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Byte được đếm bằng TextEncoder, giống cách contract đếm. Chữ có dấu tiếng Việt chiếm 2–3
             byte mỗi ký tự, emoji chiếm 4 byte trở lên.
           </p>
@@ -222,7 +224,7 @@ export function CreateProposal() {
             Gửi proposal
           </Button>
           {blockReason && (
-            <p className="text-sm text-slate-600" data-testid="create-blocked-reason">
+            <p className="text-sm text-muted" data-testid="create-blocked-reason">
               {blockReason}
             </p>
           )}

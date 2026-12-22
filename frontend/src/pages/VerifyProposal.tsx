@@ -24,7 +24,7 @@ export function VerifyProposal({ id }: { id: bigint }) {
       <h1 className="text-xl font-bold">Xác minh proposal #{id.toString()}</h1>
       <a
         href={`#/proposal/${id}`}
-        className="inline-flex min-h-11 items-center text-sky-800 underline"
+        className="inline-flex min-h-11 items-center text-link underline"
       >
         Xem proposal
       </a>
@@ -69,7 +69,7 @@ export function VerifyProposal({ id }: { id: bigint }) {
         </label>
         <input
           id="verify-confirmations"
-          className="mt-2 min-h-11 w-full rounded border border-slate-300 px-3 sm:w-40"
+          className="mt-2 min-h-11 field w-full rounded-xl px-3 sm:w-40"
           inputMode="numeric"
           value={confirmations}
           onChange={(e) => setConfirmations(e.target.value)}
@@ -108,10 +108,10 @@ export function VerifyProposal({ id }: { id: bigint }) {
       <Card>
         <h2 className="font-semibold">Vote evidence</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Stat label="For từ event" value={amount(calculated?.forVotes)} />
-          <Stat label="Against từ event" value={amount(calculated?.againstVotes)} />
-          <Stat label="For từ storage tại H" value={amount(p?.forVotes)} />
-          <Stat label="Against từ storage tại H" value={amount(p?.againstVotes)} />
+          <Stat label="For từ event" value={amount(calculated?.forVotes)} tint="teal" />
+          <Stat label="Against từ event" value={amount(calculated?.againstVotes)} tint="pink" />
+          <Stat label="For từ storage tại H" value={amount(p?.forVotes)} tint="teal" />
+          <Stat label="Against từ storage tại H" value={amount(p?.againstVotes)} tint="pink" />
           <Stat label="Participation (For + Against)" value={amount(calculated?.participation)} />
           <Stat
             label="Vote logs duy nhất"

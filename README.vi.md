@@ -34,13 +34,18 @@ Chọn `VITE_CHAIN_ID` cho frontend, `GOV_CHAIN_ID` cho cả hai chế độ CLI
 
 ## Ảnh màn hình
 
-Danh sách proposal (đề xuất) trên điện thoại (375×812), máy tính bảng (768×1024) và máy tính (1280×800):
+Danh sách proposal (đề xuất) trên điện thoại, máy tính bảng và máy tính, rồi một proposal đang mở bỏ phiếu. Ảnh chạy trên Anvil cục bộ với dữ liệu mẫu:
 
 <p>
-  <img src="docs/phase3-screenshots/list-375x812.png" alt="Danh sách proposal, 375x812" width="200">
-  <img src="docs/phase3-screenshots/list-768x1024.png" alt="Danh sách proposal, 768x1024" width="280">
-  <img src="docs/phase3-screenshots/list-1280x800.png" alt="Danh sách proposal, 1280x800" width="420">
+  <img src="docs/screenshots/list-phone.webp" alt="Danh sách proposal trên điện thoại" width="180">
+  <img src="docs/screenshots/list-tablet.webp" alt="Danh sách proposal trên máy tính bảng" width="280">
+  <img src="docs/screenshots/list-desktop.webp" alt="Danh sách proposal trên máy tính" width="420">
 </p>
+<p>
+  <img src="docs/screenshots/detail-desktop.webp" alt="Chi tiết proposal với số phiếu, quorum và nút bỏ phiếu" width="640">
+</p>
+
+Mọi màu lấy từ biến CSS trong [theme.css](frontend/src/styles/theme.css). [themeContrast.test.ts](frontend/tests/themeContrast.test.ts) sẽ báo lỗi nếu một cặp chữ và nền trong theme có độ tương phản dưới 4,5:1, mức AA của WCAG (tiêu chuẩn dễ đọc cho web).
 
 ## Kiến trúc
 
@@ -89,8 +94,8 @@ stateDiagram-v2
 | Mảng | Công cụ (phiên bản ghim trong repo) |
 |---|---|
 | Contract | Solidity 0.8.28 (EVM `cancun`, optimizer 200 runs), Foundry, OpenZeppelin Contracts v5.6.1, forge-std v1.17.0 |
-| Frontend | React 19.3.1, wagmi 3.7.9, viem 2.57.13, TanStack Query 5.105.0, Vite 8.3.5, Tailwind CSS 4.3.3, TypeScript 7.0.2 |
-| CLI verify | Node.js ≥ 24, viem 2.57.11, tsx 4.23.15, TypeScript 7.0.2 |
+| Frontend | React 19.3.1, wagmi 3.7.9, viem 2.58.10, TanStack Query 5.105.0, Vite 8.3.8, Tailwind CSS 4.3.3, TypeScript 7.0.2 |
+| CLI verify | Node.js ≥ 24, viem 2.58.10, tsx 4.23.15, TypeScript 7.0.2 |
 | Test | forge test, Vitest 5.0.5, Node test runner (CLI), Playwright 1.64.1 |
 
 Phiên bản npm được ghim chính xác trong `package.json` (không dùng `^` hay `~`).
@@ -210,7 +215,6 @@ Tài liệu (phần lớn bằng tiếng Việt):
 ## Roadmap (chưa làm)
 
 - Delegate và chạy trọn vòng đời bỏ phiếu trên Sepolia
-- CI (tích hợp liên tục)
 - Hosting công khai cho frontend
 
 ## Tác giả và giấy phép

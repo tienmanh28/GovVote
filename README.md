@@ -34,13 +34,18 @@ Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; bot
 
 ## Screenshots
 
-Proposal list on a phone (375×812), a tablet (768×1024) and a desktop (1280×800):
+Proposal list on a phone, a tablet and a desktop, then a proposal open for voting. These run on local Anvil with sample data:
 
 <p>
-  <img src="docs/phase3-screenshots/list-375x812.png" alt="Proposal list, 375x812" width="200">
-  <img src="docs/phase3-screenshots/list-768x1024.png" alt="Proposal list, 768x1024" width="280">
-  <img src="docs/phase3-screenshots/list-1280x800.png" alt="Proposal list, 1280x800" width="420">
+  <img src="docs/screenshots/list-phone.webp" alt="Proposal list on a phone" width="180">
+  <img src="docs/screenshots/list-tablet.webp" alt="Proposal list on a tablet" width="280">
+  <img src="docs/screenshots/list-desktop.webp" alt="Proposal list on a desktop" width="420">
 </p>
+<p>
+  <img src="docs/screenshots/detail-desktop.webp" alt="Proposal detail with vote totals, quorum and vote buttons" width="640">
+</p>
+
+Every color comes from CSS variables in [theme.css](frontend/src/styles/theme.css). [themeContrast.test.ts](frontend/tests/themeContrast.test.ts) fails if a text and background pair in that theme drops below the WCAG AA contrast ratio of 4.5:1.
 
 ## Architecture
 
@@ -89,8 +94,8 @@ stateDiagram-v2
 | Area | Tools (versions pinned in the repo) |
 |---|---|
 | Contracts | Solidity 0.8.28 (EVM `cancun`, optimizer 200 runs), Foundry, OpenZeppelin Contracts v5.6.1, forge-std v1.17.0 |
-| Frontend | React 19.3.1, wagmi 3.7.9, viem 2.57.13, TanStack Query 5.105.0, Vite 8.3.5, Tailwind CSS 4.3.3, TypeScript 7.0.2 |
-| Verify CLI | Node.js ≥ 24, viem 2.57.11, tsx 4.23.15, TypeScript 7.0.2 |
+| Frontend | React 19.3.1, wagmi 3.7.9, viem 2.58.10, TanStack Query 5.105.0, Vite 8.3.8, Tailwind CSS 4.3.3, TypeScript 7.0.2 |
+| Verify CLI | Node.js ≥ 24, viem 2.58.10, tsx 4.23.15, TypeScript 7.0.2 |
 | Tests | forge test, Vitest 5.0.5, Node test runner (CLI), Playwright 1.64.1 |
 
 npm versions are pinned exactly in `package.json` (no `^` or `~`).
@@ -210,7 +215,6 @@ Documents (mostly in Vietnamese):
 ## Roadmap (not done yet)
 
 - Delegation and a full voting lifecycle on Sepolia
-- Continuous integration (CI)
 - Public hosting of the frontend
 
 ## Author and license

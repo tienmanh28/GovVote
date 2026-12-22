@@ -94,7 +94,7 @@ export function WalletDashboard() {
     <div className="space-y-4">
       {stamp}
       <h1 className="text-xl font-bold sm:text-2xl">Ví của tôi</h1>
-      <p className="text-sm text-slate-600 break-all">
+      <p className="text-sm text-muted break-all">
         <span className="font-mono">{address}</span> · dữ liệu tại block {block?.toString()}
       </p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -103,6 +103,7 @@ export function WalletDashboard() {
           value={formatGov(sum.balance)}
           hint="Lượng GOV ví đang giữ. Có GOV chưa chắc đã vote được."
           testId="balance"
+          tint="amber"
         />
         <Stat
           label="Voting power hiện tại (getVotes)"
@@ -129,11 +130,12 @@ export function WalletDashboard() {
               : "Ví nhận quyền biểu quyết của số dư ở trên."
           }
           testId="delegatee"
+          tint="teal"
         />
       </div>
       <Card>
         <h2 className="font-semibold">Giải thích</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-body">
           {sum.notes.map((n) => (
             <li key={n}>{n}</li>
           ))}
@@ -141,7 +143,7 @@ export function WalletDashboard() {
       </Card>
       <Card>
         <h2 className="font-semibold">Delegate cho chính mình</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted">
           Gọi GovToken.delegate(ví của bạn). Voting power chỉ được tính cho proposal có block
           snapshot từ sau giao dịch này.
         </p>
