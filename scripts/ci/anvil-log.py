@@ -13,8 +13,9 @@ parser.add_argument("--pid", type=Path, required=True)
 args = parser.parse_args()
 args.log.parent.mkdir(parents=True, exist_ok=True)
 # Chỉ node local; không truyền signer/key vào tiến trình hoặc file log.
+# Không ghi state của block cũ ra đĩa: dựng chain đào hơn 7.200 block, mặc định tốn khoảng 3 GB mỗi lần chạy.
 child = subprocess.Popen(
-    ["anvil", "--host", "127.0.0.1", "--port", str(args.port), "--chain-id", "31337", "--color", "never"],
+    ["anvil", "--host", "127.0.0.1", "--port", str(args.port), "--chain-id", "31337", "--color", "never", "--max-persisted-states", "0"],
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
 )
 args.pid.write_text(str(child.pid) + "\n")
