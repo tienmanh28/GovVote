@@ -126,7 +126,7 @@ export function ProposalList() {
       {stamp}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-xl font-bold sm:text-2xl">Proposal</h1>
-        <p className="text-sm text-slate-600" data-testid="proposal-count">
+        <p className="text-sm text-muted" data-testid="proposal-count">
           Tổng: {n.toString()} proposal
         </p>
       </div>
@@ -136,7 +136,7 @@ export function ProposalList() {
           id="status-filter"
           value={filter}
           onChange={(e) => setFilter(e.target.value as StatusFilter)}
-          className="min-h-11 rounded border border-slate-300 bg-white px-3"
+          className="field min-h-11 rounded-xl px-3"
         >
           <option value="all">Tất cả</option>
           <option value="pending">Pending</option>
@@ -144,7 +144,7 @@ export function ProposalList() {
           <option value="closed">Closed</option>
         </select>
       </div>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted">
         Lọc trong tối đa 10 ID của trang này; Closed gồm Succeeded và Defeated. Duyệt trang khác để
         xem proposal cũ. Dữ liệu tại block {block?.toString()}.
       </p>
@@ -171,13 +171,10 @@ export function ProposalList() {
       <ul className="space-y-3 md:hidden" data-testid="proposal-cards">
         {rows.map(({ id, p, s, q }) => (
           <li key={id.toString()}>
-            <a
-              href={`#/proposal/${id}`}
-              className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-            >
+            <a href={`#/proposal/${id}`} className="block rounded-2xl">
               <Card>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-semibold text-slate-500">#{id.toString()}</span>
+                  <span className="text-sm font-semibold text-muted">#{id.toString()}</span>
                   {s !== undefined && <StateBadge state={s} />}
                 </div>
                 <p className="mt-2 font-semibold wrap-anywhere">{p?.title ?? "…"}</p>
@@ -187,15 +184,15 @@ export function ProposalList() {
                 {p && (
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                     <div>
-                      <dt className="text-slate-500">For</dt>
+                      <dt className="text-muted">For</dt>
                       <dd className="font-medium">{formatGov(p.forVotes)}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Against</dt>
+                      <dt className="text-muted">Against</dt>
                       <dd className="font-medium">{formatGov(p.againstVotes)}</dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-slate-500">Deadline (block)</dt>
+                      <dt className="text-muted">Deadline (block)</dt>
                       <dd className="font-medium">{p.deadlineBlock.toString()}</dd>
                     </div>
                   </dl>
@@ -213,7 +210,7 @@ export function ProposalList() {
             {/* table-auto: cột số và trạng thái chỉ rộng vừa nội dung (không xuống dòng), phần còn lại dành cho tiêu đề.
                 Cột tiêu đề có min-width để ở 768px không bị bẻ từng ký tự. */}
             <table className="w-full table-auto text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-line text-sm text-body">
                 <tr>
                   <th className="px-3 py-3 lg:px-4">ID</th>
                   <th className="w-full px-3 py-3 lg:px-4">Tiêu đề</th>
@@ -227,14 +224,14 @@ export function ProposalList() {
                 {rows.map(({ id, p, s, q }) => (
                   <tr
                     key={id.toString()}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
+                    className="border-b border-line last:border-0 hover:bg-field"
                   >
                     <td className="px-3 py-3 font-semibold whitespace-nowrap lg:px-4">
                       #{id.toString()}
                     </td>
                     <td className="min-w-48 px-3 py-3 lg:px-4">
                       <a
-                        className="font-medium text-sky-800 underline-offset-2 hover:underline wrap-anywhere"
+                        className="font-medium text-link underline-offset-2 hover:underline wrap-anywhere"
                         href={`#/proposal/${id}`}
                       >
                         {p?.title ?? "…"}
@@ -266,9 +263,7 @@ export function ProposalList() {
           </Card>
         </div>
       )}
-      <p className="text-xs text-slate-500">
-        Deadline tính bằng số block, không phải thời gian thực.
-      </p>
+      <p className="text-xs text-muted">Deadline tính bằng số block, không phải thời gian thực.</p>
     </div>
   );
 }

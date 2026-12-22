@@ -20,10 +20,10 @@ export function shortAddress(address: Address | string): string {
 
 /** Thứ tự phải khớp enum State trong src/GovVote.sol: Pending, Active, Succeeded, Defeated. */
 export const STATE_LABELS = [
-  { name: "Pending", vi: "Chờ snapshot", tone: "bg-amber-100 text-amber-900" },
-  { name: "Active", vi: "Đang bỏ phiếu", tone: "bg-sky-100 text-sky-900" },
-  { name: "Succeeded", vi: "Thông qua", tone: "bg-emerald-100 text-emerald-900" },
-  { name: "Defeated", vi: "Không thông qua", tone: "bg-rose-100 text-rose-900" },
+  { name: "Pending", vi: "Chờ snapshot", tone: "bg-amber-deep text-amber-lit" },
+  { name: "Active", vi: "Đang bỏ phiếu", tone: "bg-teal-deep text-teal-lit" },
+  { name: "Succeeded", vi: "Thông qua", tone: "bg-success-bg text-success" },
+  { name: "Defeated", vi: "Không thông qua", tone: "bg-pink-deep text-pink-text" },
 ] as const;
 
 export function stateLabel(state: number | bigint): string {

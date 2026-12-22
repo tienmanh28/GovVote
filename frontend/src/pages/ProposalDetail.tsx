@@ -125,7 +125,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
   if (proposal.error) {
     return (
       <div className="space-y-3">
-        <a href="#/" className="text-sm text-sky-800 underline">
+        <a href="#/" className="text-sm text-link underline">
           ← Danh sách proposal
         </a>
         <Notice tone="error">{toUserMessage(proposal.error)}</Notice>
@@ -177,18 +177,18 @@ export function ProposalDetail({ id }: { id: bigint }) {
   return (
     <div className="space-y-4">
       {stamp}
-      <a href="#/" className="inline-flex min-h-11 items-center text-sm text-sky-800 underline">
+      <a href="#/" className="inline-flex min-h-11 items-center text-sm text-link underline">
         ← Danh sách proposal
       </a>
       <a
         href={`#/verify/${id}`}
-        className="ml-3 inline-flex min-h-11 items-center text-sky-800 underline"
+        className="ml-3 inline-flex min-h-11 items-center text-link underline"
       >
         Xác minh event / storage
       </a>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="text-sm font-semibold text-slate-500">Proposal #{id.toString()}</span>
+          <span className="text-sm font-semibold text-muted">Proposal #{id.toString()}</span>
           <StateBadge state={s} />
         </div>
         {/* Title và description luôn là văn bản thuần: React escape nội dung, không chèn HTML thô. */}
@@ -199,12 +199,12 @@ export function ProposalDetail({ id }: { id: bigint }) {
           {p.title}
         </h1>
         <p
-          className="mt-3 whitespace-pre-wrap text-slate-700 wrap-anywhere"
+          className="mt-3 whitespace-pre-wrap text-body wrap-anywhere"
           data-testid="proposal-description"
         >
           {p.description || "(không có mô tả)"}
         </p>
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-muted">
           Người tạo: <span className="font-mono break-all">{p.proposer}</span>
         </p>
       </Card>
@@ -212,22 +212,25 @@ export function ProposalDetail({ id }: { id: bigint }) {
       <Card>
         <h2 className="font-semibold">Kết quả (tại block {block.toString()})</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="For (đồng ý)" value={formatGov(p.forVotes)} testId="tally-for" />
+          <Stat label="For (đồng ý)" value={formatGov(p.forVotes)} testId="tally-for" tint="teal" />
           <Stat
             label="Against (phản đối)"
             value={formatGov(p.againstVotes)}
             testId="tally-against"
+            tint="pink"
           />
           <Stat label="Tham gia (For + Against)" value={formatGov(participated)} />
           {pastSnapshot ? (
             <Stat
               label="Quorum"
+              tint="amber"
               value={quorum.data !== undefined ? formatGov(quorum.data) : "…"}
               hint="10% tổng cung tại snapshot, làm tròn lên. Thông qua khi tham gia ≥ quorum và For > Against."
             />
           ) : (
             <Stat
               label="Quorum (ước tính)"
+              tint="amber"
               value={estimatedQuorum !== undefined ? formatGov(estimatedQuorum) : "…"}
               hint="Chưa qua snapshot nên contract chưa trả quorum; con số này ước tính từ tổng cung hiện tại (GOV có tổng cung cố định)."
             />
@@ -251,7 +254,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
             hint="Vẫn nhận phiếu ở chính block deadline."
           />
         </dl>
-        <p className="mt-3 text-xs text-slate-600">
+        <p className="mt-3 text-xs text-muted">
           {s === 0 &&
             `Còn ${(p.snapshotBlock + 1n - block).toString()} block nữa mới bắt đầu nhận phiếu. `}
           {s === 1 && `Còn ${(p.deadlineBlock - block).toString()} block tới deadline. `}
@@ -311,7 +314,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
           </Button>
         </div>
         {blockReason && (
-          <p className="mt-2 text-sm text-slate-600" data-testid="vote-blocked-reason">
+          <p className="mt-2 text-sm text-muted" data-testid="vote-blocked-reason">
             {blockReason}
           </p>
         )}

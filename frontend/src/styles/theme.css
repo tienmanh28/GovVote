@@ -1,0 +1,190 @@
+/*
+ * Design system GovVote: nền đêm tím, ánh sáng ở mép, bốn sắc cam / tím / xanh ngọc / hồng cho số liệu.
+ * Muốn đổi màu cả giao diện: chỉ sửa các biến trong @theme, không viết màu trực tiếp trong component.
+ * CSP cấm style nội dòng, ảnh và font từ nơi khác, nên mọi hiệu ứng ở đây là CSS thuần và font lấy từ hệ thống.
+ */
+@theme {
+  /* Nền và bề mặt */
+  --color-night: #0b001b;
+  --color-night-deep: #090019;
+  --color-panel: #14002e;
+  --color-panel-bright: #210142;
+  --color-line: #320f52; /* viền trang trí */
+  --color-line-strong: #4d1e7b; /* viền nút phụ, ô biểu tượng */
+  --color-field: #1e0839;
+  --color-field-line: #7a45b8; /* viền ô nhập, đạt 3:1 với panel */
+
+  /* Tím thương hiệu */
+  --color-brand-light: #a250f4;
+  --color-brand: #9a3bf3;
+  --color-brand-mid: #5d20ac;
+  --color-brand-deep: #641ebf;
+  --color-brand-dark: #3d1284;
+  --color-glow-left: #52177c;
+  --color-glow-right: #58148e;
+
+  /* Chữ */
+  --color-ink: #ffffff;
+  --color-body: #ebe8f4;
+  --color-muted: #bbacd1;
+  --color-link: #c79bff;
+
+  /* Bốn sắc dữ liệu: nền đậm, nền nhạt dần, nét sáng */
+  --color-amber-deep: #381929;
+  --color-amber-fade: #1e0821;
+  --color-amber-lit: #f0960c;
+  --color-violet-deep: #2a034e;
+  --color-violet-fade: #16012f;
+  --color-teal-deep: #122138;
+  --color-teal-fade: #0b0c25;
+  --color-teal-lit: #2ad2de;
+  --color-pink-deep: #310148;
+  --color-pink-fade: #1d0131;
+  --color-pink-lit: #c624d8;
+  --color-pink-text: #f08cff; /* bản sáng của pink-lit để chữ đạt AA */
+
+  /* Ý nghĩa */
+  --color-success: #06fc8a;
+  --color-success-fill: #06de7e;
+  --color-success-ink: #03140b;
+  --color-success-bg: #122336;
+  --color-against-fill: #b418cc;
+  /* Mẫu không có màu lỗi. Thêm sắc đỏ hồng riêng để lỗi không lẫn với tím và hồng của dữ liệu. */
+  --color-danger: #ff9db0;
+  --color-danger-bg: #3a0a24;
+  --color-danger-line: #8f2a4c;
+
+  /* Thang đo quorum: vàng, xanh ngọc, tím */
+  --color-gauge-low: #fcfc48;
+  --color-gauge-mid: #00f6f0;
+  --color-gauge-high: #963cf6;
+
+  --shadow-glow: 0 0 1.5rem -0.25rem rgb(154 59 243 / 0.65);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-night);
+  }
+
+  body {
+    min-height: 100dvh;
+    color: var(--color-body);
+  }
+
+  /* Ánh tím ở mép trái và góc phải trên. Lớp cố định, nằm dưới nội dung và không nhận thao tác. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 22rem 60vh at 0% 62%, var(--color-glow-left), transparent 72%),
+      radial-gradient(ellipse 60vw 16rem at 100% 0%, var(--color-glow-right), transparent 72%),
+      linear-gradient(180deg, var(--color-night), var(--color-night-deep));
+  }
+
+  h1,
+  h2 {
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gauge-mid);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-deep);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .surface {
+    border: 1px solid var(--color-line);
+    background-image: linear-gradient(160deg, var(--color-panel-bright), var(--color-panel) 55%);
+  }
+
+  /* Ô số liệu: nền sáng ở góc trái trên rồi chìm dần, giống nhau ở cả bốn sắc. */
+  .tile {
+    border: 1px solid var(--tile-line);
+    background-image: linear-gradient(135deg, var(--tile-deep), var(--tile-fade) 65%);
+  }
+  .tile-violet {
+    --tile-deep: var(--color-violet-deep);
+    --tile-fade: var(--color-violet-fade);
+    --tile-line: var(--color-line);
+  }
+  .tile-amber {
+    --tile-deep: var(--color-amber-deep);
+    --tile-fade: var(--color-amber-fade);
+    --tile-line: color-mix(in srgb, var(--color-amber-lit) 35%, var(--color-amber-fade));
+  }
+  .tile-teal {
+    --tile-deep: var(--color-teal-deep);
+    --tile-fade: var(--color-teal-fade);
+    --tile-line: color-mix(in srgb, var(--color-teal-lit) 35%, var(--color-teal-fade));
+  }
+  .tile-pink {
+    --tile-deep: var(--color-pink-deep);
+    --tile-fade: var(--color-pink-fade);
+    --tile-line: color-mix(in srgb, var(--color-pink-lit) 40%, var(--color-pink-fade));
+  }
+
+  .fill-brand {
+    background-image: linear-gradient(90deg, var(--color-brand), var(--color-brand-deep));
+  }
+  .fill-nav {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-brand-light),
+      var(--color-brand-mid) 65%,
+      var(--color-brand-dark)
+    );
+  }
+
+  .field {
+    border: 1px solid var(--color-field-line);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+  }
+
+  /*
+   * Thang quorum chia vạch. Dải màu nằm ở cả thanh; phần chưa đạt bị che bởi bóng của .gauge-fill.
+   * Nhờ vậy 20% chỉ thấy sắc vàng, đủ 100% mới thấy sắc tím.
+   */
+  .gauge {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-gauge-low),
+      var(--color-gauge-mid) 45%,
+      var(--color-gauge-high)
+    );
+    mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px);
+  }
+  .gauge-fill {
+    height: 100%;
+    box-shadow: 0 0 0 100vmax var(--color-line);
+  }
+}
+
+/* Chế độ tương phản cao của Windows bỏ gradient và bóng: giữ viền và tô đặc phần đã đạt. */
+@media (forced-colors: active) {
+  .fill-brand,
+  .fill-nav,
+  .gauge {
+    border: 1px solid ButtonText;
+  }
+  .gauge {
+    background-image: none;
+    mask-image: none;
+  }
+  .gauge-fill {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    box-shadow: none;
+  }
+}

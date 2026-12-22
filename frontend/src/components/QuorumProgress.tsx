@@ -10,11 +10,11 @@ export function QuorumProgress({
   quorum?: bigint;
 }) {
   if (quorum === undefined)
-    return <p className="mt-2 text-xs text-slate-600">Quorum: chưa chốt snapshot.</p>;
+    return <p className="mt-2 text-xs text-muted">Quorum: chưa chốt snapshot.</p>;
   if (quorum <= 0n) return <p role="alert">Quorum không hợp lệ.</p>;
   const progress = quorumProgress(forVotes, againstVotes, quorum);
   return (
-    <div className="mt-2 text-xs text-slate-600" data-testid="quorum-progress">
+    <div className="mt-2 text-xs text-muted" data-testid="quorum-progress">
       <p className="wrap-anywhere">
         Quorum: {formatGov(progress.participation)} / {formatGov(quorum)} · {progress.percent} ·{" "}
         {progress.met ? "Đã đạt" : "Chưa đạt"}
@@ -26,9 +26,9 @@ export function QuorumProgress({
         aria-valuemax={100}
         aria-valuenow={progress.bar}
         aria-valuetext={`${progress.percent}, ${progress.met ? "đã đạt" : "chưa đạt"}`}
-        className="mt-1 h-2 overflow-hidden rounded bg-slate-200"
+        className="gauge my-1.5 h-2.5 overflow-hidden"
       >
-        <div style={{ width: `${progress.bar}%` }} className="h-full bg-sky-600" />
+        <div style={{ width: `${progress.bar}%` }} className="gauge-fill" />
       </div>
       <p>For + Against; đạt quorum chưa đồng nghĩa thông qua.</p>
     </div>

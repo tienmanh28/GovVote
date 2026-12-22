@@ -35,7 +35,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
     <a
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-200"}`}
+      className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${active ? "fill-nav text-ink" : "text-body hover:bg-field"}`}
     >
       {children}
     </a>
@@ -45,7 +45,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
 function BlockInfo() {
   const block = useCurrentBlock();
   return (
-    <p className="text-xs text-slate-600" data-testid="current-block">
+    <p className="text-xs text-muted" data-testid="current-block">
       Block hiện tại: <span className="font-semibold">{block?.toString() ?? "…"}</span> (số block,
       không phải thời gian thực)
     </p>
@@ -73,10 +73,10 @@ export function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-line">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <a href="#/" className="text-lg font-bold">
+            <a href="#/" className="text-lg font-bold text-ink">
               GovVote
             </a>
             <BlockInfo />
@@ -106,7 +106,7 @@ export function App() {
           </ConfigGuard>
         )}
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-slate-500">
+      <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-muted">
         GovVote v1.1 · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp, không tự
         thực thi kết quả.
       </footer>
