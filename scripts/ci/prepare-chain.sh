@@ -46,12 +46,41 @@ begin_step() {
 end_step() { log "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ) END $current_step elapsed=$((SECONDS - step_started))s"; }
 on_error() {
   local code="$1" line="$2" command="$3"
+  # Tắt ERR/errexit để lệnh chẩn đoán lỗi không gọi lại handler này.
+  trap - ERR
+  set +e
   log "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ) FAIL step=$current_step line=$line elapsed=$((SECONDS - step_started))s command=$command" >&2
   if [ -n "$step_log" ] && [ -f "$step_log" ]; then tail -n 20 "$step_log" >&2; fi
+  dump_chain_state
   exit "$code"
+}
+# Chụp trạng thái chain/mempool để lần treo sau có bằng chứng (chỉ địa chỉ công khai và giao dịch local).
+dump_chain_state() {
+  local out="$CHAIN_DIAGNOSTICS_DIR/chain-state-at-failure.txt"
+  # 4 lệnh RPC, mỗi lệnh tối đa 1s: workflow chỉ cho 10s sau TERM trước khi KILL (KILL sẽ đổi mã thoát 124 thành 137).
+  local -x ETH_RPC_TIMEOUT=1
+  {
+    printf 'time=%s step=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" "$current_step"
+    printf 'head=%s deployer_nonce=%s\n' "$(cast block-number --rpc-url "$RPC_URL" 2>&1)" \
+      "$(cast nonce "$DEPLOYER" --rpc-url "$RPC_URL" 2>&1)"
+    printf 'txpool_status=%s\n' "$(cast rpc txpool_status --rpc-url "$RPC_URL" 2>&1)"
+    printf 'txpool_content=%s\n' "$(cast rpc txpool_content --rpc-url "$RPC_URL" 2>&1)"
+  } > "$out" 2>&1 || true
+  log "đã ghi trạng thái chain/mempool vào $out" >&2
+  head -n 3 "$out" >&2 || true
+}
+on_term() {
+  trap - ERR
+  set +e
+  log "$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ) TERM step=$current_step elapsed=$((SECONDS - step_started))s (guard timeout của workflow)" >&2
+  if [ -n "$step_log" ] && [ -f "$step_log" ]; then tail -n 20 "$step_log" >&2; fi
+  dump_chain_state
+  exit 143
 }
 # ERR được kế thừa trong helper/subshell để không mất tên lệnh nằm trong command substitution.
 trap 'on_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
+# `timeout` trong ci.yml gửi TERM khi quá hạn: ghi bước đang chạy và mempool trước khi thoát.
+trap on_term TERM
 fail() { printf '[prepare-chain] LỖI: %s\n' "$*" >&2; exit 1; }
 head_block() { cast block-number --rpc-url "$RPC_URL"; }
 mine() {
@@ -79,6 +108,11 @@ chain_id="$(cast chain-id --rpc-url "$RPC_URL")"
 log "Anvil sẵn sàng tại $RPC_URL (chain 31337), block $(head_block)"
 end_step
 
+# --slow ở cả hai forge script: chỉ gửi giao dịch kế tiếp khi giao dịch trước đã có receipt.
+# Đo trên Anvil 1.7.1: không có --slow, giao dịch có nonce BẰNG nonce kế tiếp của ví đôi khi nằm lại ở "queued"
+# và không được mine, kể cả sau anvil_mine; forge chờ receipt tới khi guard timeout dừng bước.
+# Số đo, bằng chứng txpool và giới hạn: docs/ci-setup-hang-investigation.md.
+
 # 2. Ghim chain dự định độc lập với RPC để guard chặn cấu hình sai, không suy ra từ endpoint.
 # Deploy GovToken + GovVote.
 begin_step "forge script Deploy"
@@ -86,7 +120,7 @@ step_log="$CHAIN_DIAGNOSTICS_DIR/forge-deploy.log"
 EXPECTED_CHAIN_ID=31337 TOKEN_RECIPIENT="$DEPLOYER" PROPOSAL_THRESHOLD_GOV=1000 QUORUM_BPS=1000 \
 VOTING_DELAY_BLOCKS="$VOTING_DELAY_BLOCKS" VOTING_PERIOD_BLOCKS="$VOTING_PERIOD_BLOCKS" \
   forge script script/Deploy.s.sol:Deploy --rpc-url "$RPC_URL" \
-  --broadcast --unlocked --sender "$DEPLOYER" > "$step_log" 2>&1
+  --broadcast --slow --unlocked --sender "$DEPLOYER" > "$step_log" 2>&1
 end_step
 
 # Đọc địa chỉ từ broadcast log (receipt thật), không đoán theo nonce.
@@ -108,7 +142,7 @@ step_log="$CHAIN_DIAGNOSTICS_DIR/forge-seed.log"
 # Output chuẩn vẫn giữ receipt/lỗi; trace EVM -vvvv dài không cần cho chẩn đoán timeout RPC.
 EXPECTED_CHAIN_ID=31337 GOV_TOKEN="$GOV_TOKEN" DEMO_ALICE="$ALICE" DEMO_BOB="$BOB" DEMO_CHARLIE="$CHARLIE" DEMO_DAVID="$DAVID" \
   forge script script/SeedDemo.s.sol:SeedDemo --rpc-url "$RPC_URL" \
-  --broadcast --unlocked --sender "$DEPLOYER" > "$step_log" 2>&1
+  --broadcast --slow --unlocked --sender "$DEPLOYER" > "$step_log" 2>&1
 end_step
 
 # 4. Bốn ví tự delegate, rồi mine 2 block để checkpoint delegate thuộc quá khứ (lifecycle bước 1-2).
