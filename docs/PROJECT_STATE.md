@@ -5,15 +5,19 @@
 
 ## Snapshot (đo ngày 23/12/2026, tối đa 40 dòng)
 
-- main = origin/main = `89f2f0f` (merge PR #10). PR #1 tới #10 đã merge.
-- CI trên main: run [51130069968](https://github.com/tienmanh28/GovVote/actions/runs/51130069968) tại `89f2f0f`, 4 job success.
-- Số test chuẩn theo log run đó: Forge 54, Vitest 177, CLI 37, Playwright 67 (34 + 12 + 3 + 18).
+- main = origin/main = `9b0a131` (merge PR #12). PR #1 tới #12 đã merge.
+- CI trên main: run [51172706818](https://github.com/tienmanh28/GovVote/actions/runs/51172706818) tại `9b0a131`, 4 job success.
+- Số test chuẩn: Forge 54, Vitest 177, CLI 37, Playwright 67 (34 + 12 + 3 + 18).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime. `src/` đóng băng, không được đổi.
-- Đang làm: nhánh `feat/sepolia-launch-tools`, thêm `scripts/sepolia/check-state.sh` (chỉ đọc) và cập nhật runbook. Script mới chạy trên Anvil, chưa gọi Sepolia thật.
-- Sepolia và Cloudflare: chưa deploy.
-- Keystore `govvote-deployer` đã tạo ngoài repo. Địa chỉ deployer công khai `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E`, có 0,05 Sepolia ETH (Owner báo, AI chưa đối chiếu).
-- 4 tài khoản MetaMask demo: địa chỉ ở `docs/sepolia-recipients.md`, chờ Owner xác nhận bằng mắt. Mỗi ví có 0,06 ETH Sepolia (Owner báo, chưa kiểm on-chain).
-- Owner đang chuẩn bị: RPC Sepolia, Etherscan API key.
+- **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
+  - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
+  - Đã phân phối đủ 1.000.000 GOV cho 4 ví demo; deployer `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E` còn 0 GOV.
+  - `check-state.sh distribution` ĐẠT. `post-deploy` giờ báo lỗi là bình thường vì đã phân phối.
+  - Chưa ví nào delegate, chưa có proposal. CHƯA audit.
+- Deploy lên mạng đã có Glamsterdam bằng Foundry 1.7.1 phải thêm `--skip-simulation`, nếu không sẽ hết gas.
+- Đang mở: PR `docs/sepolia-deployment` (tài liệu này) và PR #13 `chore/security-deps` (vite, viem).
+- Cloudflare: chưa deploy. MetaMask thật (F1): chưa chạy.
+- Ô "xác nhận bằng mắt" trong `docs/sepolia-recipients.md`: chờ Owner.
 
 ### Foundry 1.7.1 riêng cho dự án
 
@@ -24,10 +28,9 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp 6 invariant thành 1 kết quả 
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. A: merge PR của `feat/sepolia-launch-tools`.
-2. B: deploy Sepolia theo `docs/sepolia-runbook.md`, chỉ Owner ký.
-3. UI: nhánh `feat/ui-sky-glass`.
-4. C: Cloudflare Pages (`docs/hosting-cloudflare.md`), F1 (`docs/acceptance-metamask.md`) và CV.
+1. Owner review và merge hai PR đang mở.
+2. UI: nhánh `feat/ui-sky-glass`.
+3. C: Cloudflare Pages (`docs/hosting-cloudflare.md`), F1 (`docs/acceptance-metamask.md`) và CV. Kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md).
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
 
@@ -67,4 +70,6 @@ Ký/gửi giao dịch, deploy, push, merge, đổi ruleset: luôn hỏi lại Ow
 | 2026-11-19 | PR #6 merged: wagmi v3, npm audit về 0                                                                            | merge `252d9dd`                           |
 | 2026-11-19 | PR #9 merged: bộ file bàn giao AI                                                                                 | merge `e036b4f`                           |
 | 2026-12-22 | PR #10 merged: thêm `--slow` khi dựng chain demo để tránh SeedDemo treo                                           | merge `89f2f0f`, CI 51130069968           |
-| 2026-12-23 | Công cụ chỉ đọc `check-state.sh` và cập nhật runbook Sepolia, chưa deploy                                         | nhánh `feat/sepolia-launch-tools`, xem PR |
+| 2026-12-23 | PR #11 merged: `check-state.sh` chỉ đọc và runbook Sepolia                                                        | merge `7ed395c`                           |
+| 2026-12-23 | PR #12 merged: Anvil không ghi state block cũ ra đĩa                                                              | merge `9b0a131`, CI 51172706818           |
+| 2026-12-23 | Owner deploy Sepolia: lần đầu hết gas, lần hai thành công; verify source và phân phối 1.000.000 GOV               | `docs/sepolia-deployment.md`              |

@@ -4,10 +4,19 @@
 
 GovVote là một dApp (ứng dụng phi tập trung) bỏ phiếu DAO on-chain (trên chuỗi) cho các chain EVM. Bỏ phiếu theo kiểu token-weighted (trọng số theo lượng token), và voting power (quyền biểu quyết) được đọc từ snapshot (ảnh chụp trạng thái) theo số block (OpenZeppelin `ERC20Votes`). Không có owner (chủ sở hữu có đặc quyền), không có execute (thực thi proposal), và mọi tham số cấu hình đều `immutable` (không đổi được) sau khi deploy.
 
+## Đang chạy trên Sepolia
+
+Đã deploy ngày 23/12/2026 lên Sepolia, một testnet (mạng thử nghiệm) công khai của Ethereum. Source code của cả hai contract đã được verify (đối chiếu với bytecode) trên Etherscan:
+
+- GovToken: [`0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`](https://sepolia.etherscan.io/address/0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156#code)
+- GovVote: [`0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`](https://sepolia.etherscan.io/address/0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636#code)
+
+Trên Sepolia chưa ai delegate (ủy quyền phiếu) và chưa có proposal nào. Giao dịch, gas và sự cố hết gas được ghi ở [docs/sepolia-deployment.md](docs/sepolia-deployment.md).
+
 ## Trạng thái
 
-- Profile hỗ trợ **Anvil (31337)** và **Sepolia (11155111)**. Kiểm trên chain thật chỉ dùng Anvil cục bộ cô lập; Sepolia chỉ được kiểm bằng fixture (dữ liệu giả).
-- **Chưa deploy Sepolia** hoặc bất kỳ testnet/mainnet nào.
+- Profile hỗ trợ **Anvil (31337)** và **Sepolia (11155111)**. Test tự động dùng Anvil cục bộ cô lập; profile Sepolia của frontend và CLI vẫn chỉ được kiểm bằng fixture (dữ liệu giả).
+- **Contract chỉ deploy trên Sepolia.** Chưa có trên mainnet hay mạng nào khác. Frontend chưa hosting.
 - **Chưa có audit (kiểm toán bảo mật) độc lập.** Đây là dự án học tập; token GOV không có giá trị tiền thật.
 
 ## Chain được hỗ trợ
@@ -21,7 +30,7 @@ CLI và frontend dùng chung [shared/chains.ts](shared/chains.ts). Mainnet (1) v
 
 64 là chính sách khoảng lùi thận trọng hơn trên public testnet, không bảo đảm finality (tính cuối cùng). Verify Sepolia có thể trễ khoảng 13 phút (64 × 12 giây = 768 giây, chỉ ước tính). Hai nhãn chỉ mô tả việc đối chiếu bytecode, token liên kết và event/storage qua RPC; không chứng nhận nguồn gốc, audit hoặc source verification trên Etherscan. Xem [threat model](docs/threat-model.md).
 
-Chọn `VITE_CHAIN_ID` cho frontend, `GOV_CHAIN_ID` cho cả hai chế độ CLI; mặc định đều là 31337. Sepolia bắt buộc có `VITE_RPC_URL` / `GOV_RPC_URL` tường minh và địa chỉ contract đúng; không tự chọn endpoint RPC công khai. Strict CLI cho phép `GOV_CONFIRMATIONS` ghi đè mặc định; legacy tally dùng mặc định của profile. Link explorer chỉ hiện khi profile có explorer. Script deploy vẫn chỉ dùng local ở bước này; đây là chuẩn bị cấu hình, **CHƯA deploy Sepolia, CHƯA audit**.
+Chọn `VITE_CHAIN_ID` cho frontend, `GOV_CHAIN_ID` cho cả hai chế độ CLI; mặc định đều là 31337. Sepolia bắt buộc có `VITE_RPC_URL` / `GOV_RPC_URL` tường minh và địa chỉ contract đúng; không tự chọn endpoint RPC công khai. Strict CLI cho phép `GOV_CONFIRMATIONS` ghi đè mặc định; legacy tally dùng mặc định của profile. Link explorer chỉ hiện khi profile có explorer. `Deploy.s.sol` chỉ nhận Anvil và Sepolia; `SeedDemo.s.sol` chỉ chạy local. Contract đã có trên Sepolia nhưng **CHƯA audit**.
 
 ## Ảnh màn hình
 
@@ -41,7 +50,7 @@ flowchart LR
   FE -->|"yêu cầu ký"| Wallet["MetaMask<br/>injected provider"]
   FE -->|"read-only"| ReadRPC["RPC đọc được cấu hình<br/>primary / fallback"]
   Wallet -->|"signed transactions"| WalletRPC["RPC mạng của MetaMask"]
-  subgraph chain["EVM profiles: Anvil 31337 / Sepolia 11155111<br/>CHƯA deploy Sepolia"]
+  subgraph chain["EVM profiles: Anvil 31337 / Sepolia 11155111<br/>Contract đã chạy trên Sepolia"]
     GT["GovToken<br/>cung cố định, không owner"]
     GV["GovVote<br/>propose / castVote / state"]
     GV -->|"past votes / supply"| GT
@@ -98,7 +107,7 @@ forge test -vv
 forge snapshot --check --fuzz-seed 0x1 --threads 1   # báo cáo gas; cùng seed, số luồng và phiên bản công cụ như CI
 ```
 
-Fuzz chạy song song nên gas phụ thuộc cả seed lẫn số luồng. Chỉ so sánh `.gas-snapshot` khi cùng seed, số luồng, Foundry 1.7.1 và solc 0.8.28. Tạo lại baseline bằng `forge snapshot --fuzz-seed 0x1 --threads 1`. Chỉ ghim seed và luồng cho bước snapshot; `forge test` vẫn fuzz với đầu vào ngẫu nhiên.
+Fuzz chạy song song nên gas phụ thuộc cả seed lẫn số luồng. Chỉ so sánh `.gas-snapshot` khi cùng seed, số luồng, Foundry 1.7.1 và solc 0.8.28. Tạo lại baseline bằng `forge snapshot --fuzz-seed 0x1 --threads 1`. Chỉ ghim seed và luồng cho bước snapshot; `forge test` vẫn fuzz với đầu vào ngẫu nhiên. Các số này đo theo luật gas trước bản nâng cấp Glamsterdam, nên hiện nay deploy và ghi storage mới trên Sepolia tốn gas hơn.
 
 **2. Chạy Anvil** (ở terminal riêng; output khởi động có in key test nên được bỏ đi)
 
@@ -123,7 +132,7 @@ DEMO_DAVID=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 \
   --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 ```
 
-Toàn bộ vòng đời demo (delegate, propose, đào block, vote) nằm ở [docs/phase1-demo-report.md](docs/phase1-demo-report.md), mục 5 và 6b. Khi deploy testnet sau này sẽ ký bằng keystore của Foundry (`cast wallet import ... --interactive`); không bao giờ đưa private key trực tiếp vào dòng lệnh.
+Toàn bộ vòng đời demo (delegate, propose, đào block, vote) nằm ở [docs/phase1-demo-report.md](docs/phase1-demo-report.md), mục 5 và 6b. Lần deploy Sepolia đã ký bằng keystore (file khóa được mã hóa) của Foundry (`cast wallet import ... --interactive`); không bao giờ đưa private key trực tiếp vào dòng lệnh.
 
 **4. Chạy frontend**
 
@@ -145,9 +154,9 @@ GOV_VOTE=<địa chỉ GovVote> npm run verify
 
 Exit code 0 là VERIFIED (khớp), 1 là MISMATCH (lệch), 2 là lỗi cấu hình hoặc RPC; strict còn trả 3 khi INCOMPLETE (chưa đủ bằng chứng). `GOV_RPC_URL` thay cho mặc định `http://127.0.0.1:8545`. Không đặt `GOV_PROPOSAL_ID` thì CLI chạy chế độ legacy tally (đếm phiếu kiểu cũ); đặt `GOV_PROPOSAL_ID` (kèm `GOV_TOKEN`) thì chạy kiểm tra strict (chặt) cho từng proposal.
 
-## Quy trình deploy testnet (chưa thực hiện)
+## Quy trình deploy testnet (đã thực hiện 23/12/2026)
 
-**CHƯA deploy Sepolia.** Chỉ Owner làm theo [runbook Sepolia](docs/sepolia-runbook.md): chuẩn bị keystore `govvote-deployer`, kiểm chain ID 11155111, địa chỉ deployer và số dư, dry-run **không** `--broadcast`, rồi Owner xác nhận mới broadcast bằng `--account govvote-deployer`. Không truyền private key thô qua dòng lệnh.
+Contract đã có trên Sepolia; chạy lại lệnh deploy sẽ tạo contract mới. Với lần deploy sau, chỉ Owner làm theo [runbook Sepolia](docs/sepolia-runbook.md): chuẩn bị keystore `govvote-deployer`, kiểm chain ID 11155111, địa chỉ deployer và số dư, dry-run **không** `--broadcast`, rồi Owner xác nhận mới broadcast bằng `--account govvote-deployer`. Lệnh broadcast cần thêm `--skip-simulation` vì Foundry 1.7.1 mô phỏng theo luật gas cũ và đặt gas limit quá thấp. Không truyền private key thô qua dòng lệnh.
 
 Sepolia bắt buộc `TOKEN_RECIPIENT` là broadcaster thực, nhận toàn bộ 1.000.000 GOV; Owner kiểm địa chỉ bằng mắt và xác nhận riêng từng giao dịch chuyển cho bốn tài khoản. SeedDemo chỉ local. Đọc lại balance/config sau từng bước. Strict verify có thể trễ khoảng 13 phút vì 64 confirmations (ước tính 12 giây/block, không bảo đảm finality).
 
@@ -200,7 +209,7 @@ Tài liệu (phần lớn bằng tiếng Việt):
 
 ## Roadmap (chưa làm)
 
-- Deploy Sepolia và verify source trên Etherscan
+- Delegate và chạy trọn vòng đời bỏ phiếu trên Sepolia
 - CI (tích hợp liên tục)
 - Hosting công khai cho frontend
 
