@@ -93,7 +93,7 @@ GovVote không có owner và cấu hình là immutable. Vì vậy, thay đổi b
   - Lợi ích của IPFS mà đặc tả nêu: giảm gas cho mô tả dài, kèm cơ chế xác minh CID (mục 7.3).
 - **Lý do (SUY LUẬN CỦA NGƯỜI VIẾT ADR):** Với giới hạn 1.000 byte, chi phí gas chấp nhận được trong môi trường demo. Đổi lại, không phải thêm một hệ thống lưu trữ ngoài cùng các rủi ro của nó: nội dung bị mất pin, hoặc CID không khớp nội dung.
 - **Hệ quả:**
-  - Gas tăng theo độ dài văn bản. Số đo bằng `forge test --gas-report`: `propose` có median 213.445 gas, max 916.735 gas (ca description dài 1.000 byte).
+  - Gas tăng theo độ dài văn bản. Số đo bằng `forge test --gas-report`: `propose` có median 213.445 gas, max 916.735 gas (ca description dài 1.000 byte). Số này đo theo luật gas trước bản nâng cấp Glamsterdam; trên Sepolia hiện nay ghi storage mới tốn hơn (xem [sepolia-deployment.md](sepolia-deployment.md)).
   - Giới hạn tính theo **byte**, không theo ký tự. Tiếng Việt có dấu tốn nhiều byte cho mỗi ký tự trong UTF-8, nên số ký tự tối đa ít hơn 100 / 1.000.
   - Giới hạn văn bản cũng góp phần hạn chế spam (mục 2.2).
   - Nội dung công khai và không sửa được sau khi tạo (suy luận từ việc không có hàm sửa).
