@@ -4,6 +4,13 @@ Chỉ Owner chạy sau khi merge D1 và duyệt D2/D3. AI không tự chạy cá
 
 ## 1. Chuẩn bị và chốt phân phối
 
+Checklist Owner cần có trước deploy (tất cả đều miễn phí):
+
+- [ ] RPC Sepolia (địa chỉ máy chủ để đọc/gửi giao dịch) từ một nhà cung cấp có gói miễn phí. URL thường chứa khóa nên coi như mật khẩu.
+- [ ] Etherscan API key miễn phí, chỉ dùng ở mục 7 để verify source.
+- [ ] Bốn tài khoản MetaMask demo Alice/Bob/Charlie/David, tách biệt khỏi ví thật: tạo từ một seed phrase (cụm từ khôi phục ví) mới, không chứa tài sản thật.
+- [ ] Địa chỉ công khai của bốn tài khoản đó, được Owner xác nhận bằng mắt trong [sepolia-recipients.md](sepolia-recipients.md).
+
 - Keystore ngoài repo tên `govvote-deployer`, tạo/import bằng giao diện tương tác; luôn ký bằng `--account govvote-deployer`, không truyền key thô qua dòng lệnh.
 - Ví deployer có ETH Sepolia trả gas; bốn tài khoản MetaMask độc lập cũng có ETH Sepolia để tự delegate/vote. Không dùng tài khoản/key Anvil trên mạng công khai.
 - RPC Sepolia và Etherscan API key do Owner cung cấp qua biến môi trường tương tác, không ghi file, shell history, log hoặc commit. Bản ghi bằng chứng chỉ lưu địa chỉ/tx/block/gas, không lưu URL chứa credential.
@@ -19,6 +26,27 @@ export ALICE='<ALICE>' BOB='<BOB>' CHARLIE='<CHARLIE>' DAVID='<DAVID>'
 ```
 
 Kiểm địa chỉ keystore bằng `cast wallet address --account govvote-deployer`; phải bằng `<DEPLOYER_ADDRESS>`. Kiểm `cast chain-id --rpc-url "$SEPOLIA_RPC_URL"` phải đúng **11155111**; kiểm `cast balance "$DEPLOYER_ADDRESS" --ether --rpc-url "$SEPOLIA_RPC_URL"`. Owner kiểm ETH và bốn địa chỉ nhận, không tự chọn ví thay Owner.
+
+Owner tự chạy `cast wallet address --account govvote-deployer` rồi so với địa chỉ deployer công khai đã báo: `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E`. Khác một ký tự cũng dừng. AI không chạy lệnh này vì nó mở keystore.
+
+## Kiểm tra bằng check-state.sh
+
+[check-state.sh](../scripts/sepolia/check-state.sh) chỉ đọc trạng thái on-chain rồi so với giá trị mong đợi; script không ký, không gửi giao dịch và không cần keystore. Owner tự chạy ở gốc repo, trong cùng terminal đã nhập RPC bằng `read -rs` ở mục 1. Không dán URL RPC vào lệnh, file hay chat; script thay URL bằng `<RPC>` trong mọi dòng in ra.
+
+| Lúc chạy | Lệnh | Biến cần có |
+|---|---|---|
+| Trước dry-run (mục 2) | `bash scripts/sepolia/check-state.sh preflight` | `SEPOLIA_RPC_URL`, `DEPLOYER_ADDRESS`, `ALICE`, `BOB`, `CHARLIE`, `DAVID` |
+| Sau mục 4, trước transfer đầu tiên | `bash scripts/sepolia/check-state.sh post-deploy` | `SEPOLIA_RPC_URL`, `DEPLOYER_ADDRESS`, `GOV_TOKEN`, `GOV_VOTE` |
+| Sau mục 5, hoặc sau từng transfer | `bash scripts/sepolia/check-state.sh distribution` | `SEPOLIA_RPC_URL`, `DEPLOYER_ADDRESS`, bốn ví nhận, `GOV_TOKEN` |
+
+Chỉ coi là đạt khi thấy dòng `Tóm tắt <mode>: ĐẠT` ở cuối **và** mã thoát là `0`; không thấy dòng tóm tắt nghĩa là script chưa kiểm. Xem mã thoát bằng `echo $?` ngay sau lệnh:
+
+- `0`: đạt, sang bước kế tiếp sau khi Owner đọc hết các dòng CẢNH BÁO.
+- `1`: có dòng LỖI hoặc không đọc được RPC. Dừng, không ký gì thêm.
+- `2`: thiếu biến hoặc sai cấu hình; script chưa gọi RPC. Sửa biến rồi chạy lại.
+- `3`: chỉ có ở `distribution`, nghĩa là chưa chuyển đủ bốn ví nhưng các số đã có đều đúng. Đây là kết quả bình thường giữa các transfer.
+
+`post-deploy` đòi deployer còn đủ 1.000.000 GOV, nên sau transfer đầu tiên nó sẽ báo `1`; từ lúc đó chỉ dùng `distribution`. Script so kích thước bytecode, không so từng byte, nên không thay cho verify source ở mục 7. Script bỏ qua proxy và mọi biến `FOUNDRY_*`/`ETH_*` trong shell để không kiểm nhầm mạng; nếu máy chỉ ra mạng được qua proxy thì nó báo `1`. Script cũng không thay việc Owner kiểm bằng mắt trước từng giao dịch.
 
 ## 2. Dry-run trước, chưa ký giao dịch on-chain
 
@@ -41,8 +69,10 @@ Ngay trước ký: kiểm lại chain ID, địa chỉ keystore, recipient và s
 EXPECTED_CHAIN_ID=11155111 TOKEN_RECIPIENT="$DEPLOYER_ADDRESS" \
 PROPOSAL_THRESHOLD_GOV=1000 QUORUM_BPS=1000 VOTING_DELAY_BLOCKS=15 VOTING_PERIOD_BLOCKS=7200 \
   forge script script/Deploy.s.sol:Deploy --rpc-url "$SEPOLIA_RPC_URL" \
-  --account govvote-deployer --broadcast
+  --account govvote-deployer --broadcast --slow
 ```
+
+Cờ `--slow` buộc forge gửi lần lượt: GovVote chỉ được gửi sau khi GovToken đã có receipt (biên nhận giao dịch) thành công.
 
 Script có hai CREATE. Nếu một giao dịch đã có receipt còn giao dịch kia lỗi, dừng ghi bằng chứng; không chạy lại cả script vì có thể tạo thêm contract/đổi nonce. Owner quyết cách xử lý sau khi đối chiếu receipt và nonce.
 
