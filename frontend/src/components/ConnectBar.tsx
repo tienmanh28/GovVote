@@ -32,25 +32,30 @@ export function ConnectBar() {
     const link = metaMaskDeepLink(window.location.host, window.location.pathname);
     return (
       <div data-testid="wallet-mobile-guide">
+        {/* Gọn để đề xuất nằm ngay màn hình đầu; các bước chi tiết chỉ mở khi cần. */}
         <Notice tone="warn" title="Trình duyệt này không có ví">
-          <p>
-            Trên điện thoại và máy tính bảng, trình duyệt thường (Safari, Chrome) không kết nối được
-            MetaMask.
-          </p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>Cài và mở ứng dụng MetaMask.</li>
-            <li>Vào mục Trình duyệt (Browser) bên trong ứng dụng MetaMask.</li>
-            <li>Mở lại địa chỉ trang này trong trình duyệt đó.</li>
-          </ol>
-          <p className="mt-2">
-            Hoặc mở liên kết:{" "}
-            <a className="font-semibold underline break-all" href={link}>
-              {link}
+          <p>Bạn vẫn xem và xác minh được mọi proposal. Muốn bỏ phiếu thì mở bằng app MetaMask.</p>
+          <div className="-mb-2 flex flex-wrap gap-x-6">
+            <a
+              className="inline-flex min-h-11 items-center font-semibold text-link underline"
+              href={link}
+            >
+              Mở trong app MetaMask
             </a>
-          </p>
-          <p className="mt-2 text-xs">
-            Bạn vẫn xem được proposal mà không cần ví. Cần ví để delegate, tạo proposal và bỏ phiếu.
-          </p>
+            <details className="open:basis-full">
+              <summary className="flex min-h-11 cursor-pointer items-center underline">
+                Cách mở thủ công
+              </summary>
+              <ol className="list-decimal space-y-1 pl-5">
+                <li>Cài và mở ứng dụng MetaMask.</li>
+                <li>Vào mục Trình duyệt (Browser) bên trong ứng dụng MetaMask.</li>
+                <li>Mở lại địa chỉ trang này trong trình duyệt đó.</li>
+              </ol>
+              <p className="my-2 text-xs">
+                Safari và Chrome trên điện thoại, máy tính bảng không kết nối được MetaMask.
+              </p>
+            </details>
+          </div>
         </Notice>
       </div>
     );

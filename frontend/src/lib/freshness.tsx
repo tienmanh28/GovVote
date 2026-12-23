@@ -59,8 +59,9 @@ export function DataFreshness({ info }: { info: Freshness }) {
       data-state={info.state}
     >
       Lần hoàn tất đọc thành công: {info.at ? new Date(info.at).toISOString() : "Chưa có"}
-      {info.block !== undefined ? ` · block ${info.block}` : ""}. Trạng thái:{" "}
-      {/* Bề rộng tối thiểu bằng chữ dài nhất: đổi trạng thái không làm đoạn này xuống dòng khác đi, trang không xê dịch. */}
+      {info.block !== undefined ? ` · block ${info.block}` : ""}. Đây là thời điểm đọc, không phải
+      chứng nhận finality. Trạng thái:{" "}
+      {/* Đặt cuối đoạn, bề rộng tối thiểu bằng chữ dài nhất: đổi trạng thái không làm đoạn xuống dòng khác đi. */}
       <span className="inline-block min-w-[9.5em]">
         {
           {
@@ -71,8 +72,7 @@ export function DataFreshness({ info }: { info: Freshness }) {
           }[info.state]
         }
         .
-      </span>{" "}
-      Đây là thời điểm đọc, không phải đồng hồ hiện tại hoặc chứng nhận finality.
+      </span>
     </p>
   );
 }

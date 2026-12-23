@@ -149,17 +149,17 @@ jobs:
       - name: Build frontend với .env.local vừa tạo
         working-directory: frontend
         run: npx vite build
-      # 4 bộ browser test (tổng 64), mỗi bộ một bước để biết bộ nào fail.
-      - name: Playwright validation (34)
+      # 4 bộ browser test, mỗi bộ một bước để biết bộ nào fail. Số test ghi ở docs/PROJECT_STATE.md.
+      - name: Playwright validation
         working-directory: frontend
         run: npx playwright test -c playwright.validation.config.ts p3-fix-0 --workers=1
-      - name: Playwright reliability (12)
+      - name: Playwright reliability
         working-directory: frontend
         run: npx playwright test -c playwright.reliability.config.ts --workers=1
-      - name: Playwright final UI (3)
+      - name: Playwright final UI
         working-directory: frontend
         run: npx playwright test -c playwright.validation.config.ts p3-final-ui --workers=1
-      - name: Playwright E2E gốc và hardening (12 + 3)
+      - name: Playwright E2E gốc và hardening
         working-directory: frontend
         env:
           GOV_RPC_URL: ${{ env.RPC_URL }}

@@ -204,7 +204,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
         href={`#/verify/${id}`}
         className="ml-3 inline-flex min-h-11 items-center text-link underline"
       >
-        Xác minh event / storage
+        Xác minh kết quả
       </a>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-2">
