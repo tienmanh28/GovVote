@@ -14,6 +14,14 @@ import {
 /** Alias mặc định giữ tương thích; allowlist nằm duy nhất trong shared/chains.ts. */
 export const SUPPORTED_CHAIN_ID = DEFAULT_CHAIN_PROFILE.chainId;
 
+/**
+ * Chu kỳ hỏi block mới (ms). Anvil tạo block ngay khi có giao dịch nên hỏi mỗi giây.
+ * Mạng công khai khoảng 12 giây mới có block: hỏi mỗi 6 giây vẫn kịp mà không làm quá tải RPC miễn phí.
+ */
+export function pollingInterval(chainId: number): number {
+  return requireChainProfile(chainId) === DEFAULT_CHAIN_PROFILE ? 1_000 : 6_000;
+}
+
 export type AppConfig = {
   rpcUrl: string;
   primaryRpcUrl?: string;
@@ -117,7 +125,7 @@ export function makeWagmiConfig(cfg: AppConfig, onFailure?: () => void) {
     multiInjectedProviderDiscovery: false,
     // Mọi lệnh ĐỌC đi thẳng tới RPC cấu hình, không qua ví: khách chưa kết nối ví vẫn xem được dữ liệu.
     transports: { [chain.id]: transport },
-    pollingInterval: 1_000,
+    pollingInterval: pollingInterval(cfg.chainId),
   });
 }
 

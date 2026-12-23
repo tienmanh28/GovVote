@@ -63,10 +63,11 @@ export function StateBadge({ state }: { state: number }) {
   if (!s) return <span className="rounded-full bg-line px-2 py-0.5 text-xs">?</span>;
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold lg:whitespace-nowrap ${s.tone}`}
+      className={`inline-flex shrink-0 flex-wrap items-center justify-center gap-x-1 rounded-xl px-2.5 py-0.5 text-xs font-semibold lg:flex-nowrap ${s.tone}`}
       title={s.name}
     >
-      {s.vi} ({s.name})
+      <span className="whitespace-nowrap">{s.vi}</span>{" "}
+      <span className="whitespace-nowrap">({s.name})</span>
     </span>
   );
 }
