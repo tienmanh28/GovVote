@@ -21,6 +21,7 @@ import {
 } from "../components/ui.tsx";
 import { toUserMessage } from "../errors.ts";
 import { formatGov } from "../lib/format.ts";
+import { useHeldSnapshot } from "../lib/heldSnapshot.ts";
 import { isBusy } from "../lib/txMachine.ts";
 import { useCurrentBlock } from "../lib/useCurrentBlock.ts";
 import { useTx } from "../lib/useTx.ts";
@@ -32,10 +33,10 @@ export function ProposalDetail({ id }: { id: bigint }) {
   const profile = requireChainProfile(cfg.chainId);
   const wagmiConfig = useConfig();
   const { address, canWrite, isConnected, wrongChain } = useWallet();
-  const block = useCurrentBlock();
-  const at = { blockNumber: block } as const;
+  const latest = useCurrentBlock();
+  const at = { blockNumber: latest } as const;
   const base = { address: cfg.govVote, abi: govVoteAbi } as const;
-  const q = (enabled: boolean) => ({ enabled: block !== undefined && enabled });
+  const q = (enabled: boolean) => ({ enabled: latest !== undefined && enabled });
 
   const proposal = useReadContract({
     chainId: cfg.chainId,
@@ -53,23 +54,23 @@ export function ProposalDetail({ id }: { id: bigint }) {
     ...at,
     query: q(true),
   });
-  const p = proposal.data;
+  const next = proposal.data;
   // quorumVotes và getVotingPowerAt revert SnapshotNotFinalized khi block <= snapshot, nên chỉ gọi sau snapshot.
-  const pastSnapshot = !!p && block !== undefined && block > p.snapshotBlock;
+  const nextPastSnapshot = !!next && latest !== undefined && latest > next.snapshotBlock;
   const quorum = useReadContract({
     chainId: cfg.chainId,
     ...base,
     functionName: "quorumVotes",
     args: [id],
     ...at,
-    query: q(pastSnapshot),
+    query: q(nextPastSnapshot),
   });
   // Trong Pending: quorum ƯỚC TÍNH từ tổng cung hiện tại (GovToken có tổng cung cố định, đặc tả mục 3.6).
   const quorumBps = useReadContract({
     chainId: cfg.chainId,
     ...base,
     functionName: "quorumBps",
-    query: q(!!p && !pastSnapshot),
+    query: q(!!next && !nextPastSnapshot),
   });
   const supply = useReadContract({
     chainId: cfg.chainId,
@@ -77,7 +78,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
     abi: govTokenAbi,
     functionName: "totalSupply",
     ...at,
-    query: q(!!p && !pastSnapshot),
+    query: q(!!next && !nextPastSnapshot),
   });
   const hasVoted = useReadContract({
     chainId: cfg.chainId,
@@ -93,7 +94,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
     functionName: "getVotingPowerAt",
     args: [id, address!],
     ...at,
-    query: q(!!address && pastSnapshot),
+    query: q(!!address && nextPastSnapshot),
   });
   const expectedPower = useReadContract({
     chainId: cfg.chainId,
@@ -102,17 +103,40 @@ export function ProposalDetail({ id }: { id: bigint }) {
     functionName: "getVotes",
     args: [address!],
     ...at,
-    query: q(!!address && !pastSnapshot),
+    query: q(!!address && !nextPastSnapshot),
   });
   const { state: tx, run } = useTx();
 
   const reads = [
     proposal,
     state,
-    ...(pastSnapshot ? [quorum] : [quorumBps, supply]),
-    ...(address ? [hasVoted, ...(pastSnapshot ? [power] : [expectedPower])] : []),
+    ...(nextPastSnapshot ? [quorum] : [quorumBps, supply]),
+    ...(address ? [hasVoted, ...(nextPastSnapshot ? [power] : [expectedPower])] : []),
   ];
-  const freshness = useFreshness(reads, `${cfg.rpcUrl}:${address ?? ""}`, block);
+  const freshness = useFreshness(reads, `${cfg.rpcUrl}:${address ?? ""}`, latest);
+  // Trang chỉ vẽ từ `view`: số liệu trọn vẹn của MỘT block, giữ nguyên tới khi block mới đọc xong hết.
+  const view = useHeldSnapshot(
+    next &&
+      state.data !== undefined &&
+      latest !== undefined &&
+      reads.every((r) => r.data !== undefined)
+      ? {
+          block: latest,
+          p: next,
+          s: state.data,
+          pastSnapshot: nextPastSnapshot,
+          quorum: quorum.data,
+          estimatedQuorum:
+            supply.data !== undefined && quorumBps.data !== undefined
+              ? (supply.data * quorumBps.data + BPS - 1n) / BPS
+              : undefined,
+          hasVoted: hasVoted.data,
+          power: power.data,
+          expectedPower: expectedPower.data,
+        }
+      : undefined,
+    `${cfg.rpcUrl}:${address ?? ""}:${id}`,
+  );
   const stamp = <DataFreshness info={freshness} />;
   if (reads.some((q) => q.error))
     return (
@@ -132,7 +156,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
       </div>
     );
   }
-  if (!p || state.data === undefined || block === undefined)
+  if (!view)
     return (
       <>
         {stamp}
@@ -140,12 +164,8 @@ export function ProposalDetail({ id }: { id: bigint }) {
       </>
     );
 
-  const s = state.data;
+  const { block, p, s, pastSnapshot, estimatedQuorum } = view;
   const participated = p.forVotes + p.againstVotes;
-  const estimatedQuorum =
-    supply.data !== undefined && quorumBps.data !== undefined
-      ? (supply.data * quorumBps.data + BPS - 1n) / BPS
-      : undefined;
 
   // Lý do khóa nút vote, theo đúng thứ tự kiểm tra của castVote.
   let blockReason: string | null = null;
@@ -154,11 +174,11 @@ export function ProposalDetail({ id }: { id: bigint }) {
     blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
   else if (s !== 1)
     blockReason = "Chỉ bỏ phiếu được khi proposal ở trạng thái Đang bỏ phiếu (Active).";
-  else if (hasVoted.data) blockReason = "Ví này đã bỏ phiếu cho proposal này.";
-  else if (power.data === 0n)
+  else if (view.hasVoted) blockReason = "Ví này đã bỏ phiếu cho proposal này.";
+  else if (view.power === 0n)
     blockReason =
       "Ví này không có voting power tại block snapshot (chưa có GOV hoặc chưa delegate trước snapshot).";
-  else if (power.data === undefined || hasVoted.data === undefined)
+  else if (view.power === undefined || view.hasVoted === undefined)
     blockReason = "Đang tải quyền bỏ phiếu…";
 
   const vote = (support: boolean) =>
@@ -224,7 +244,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
             <Stat
               label="Quorum"
               tint="amber"
-              value={quorum.data !== undefined ? formatGov(quorum.data) : "…"}
+              value={view.quorum !== undefined ? formatGov(view.quorum) : "…"}
               hint="10% tổng cung tại snapshot, làm tròn lên. Thông qua khi tham gia ≥ quorum và For > Against."
             />
           ) : (
@@ -278,10 +298,10 @@ export function ProposalDetail({ id }: { id: bigint }) {
               }
               value={
                 pastSnapshot
-                  ? power.data !== undefined
-                    ? formatGov(power.data)
+                  ? view.power !== undefined
+                    ? formatGov(view.power)
                     : "…"
-                  : `${expectedPower.data !== undefined ? formatGov(expectedPower.data) : "Đang tải"} (dự kiến, chưa chốt)`
+                  : `${view.expectedPower !== undefined ? formatGov(view.expectedPower) : "Đang tải"} (dự kiến, chưa chốt)`
               }
               hint={
                 pastSnapshot
@@ -292,7 +312,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
             />
             <Stat
               label="Đã bỏ phiếu?"
-              value={hasVoted.data === undefined ? "…" : hasVoted.data ? "Rồi" : "Chưa"}
+              value={view.hasVoted === undefined ? "…" : view.hasVoted ? "Rồi" : "Chưa"}
               testId="has-voted"
             />
           </div>

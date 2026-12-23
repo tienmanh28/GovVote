@@ -5,18 +5,20 @@
 
 ## Snapshot (đo ngày 23/12/2026, tối đa 40 dòng)
 
-- main = `093006f` (merge PR #15) khi mở PR frontend Sepolia. PR #1 tới #15 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- main = `2fe3caf` (merge PR #16) khi mở PR sửa giật trang. PR #1 tới #16 đã merge. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 54, Vitest 228 (gồm 47 test tương phản của theme), CLI 37, Playwright 67 (34 + 12 + 3 + 18).
+- Số test chuẩn: Forge 54, Vitest 232 (gồm 47 test tương phản của theme), CLI 37, Playwright 83 (50 + 12 + 3 + 18).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime. `src/` đóng băng, không được đổi.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
   - Đã phân phối đủ 1.000.000 GOV cho 4 ví demo; deployer `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E` còn 0 GOV.
   - `check-state.sh distribution` ĐẠT. `post-deploy` giờ báo lỗi là bình thường vì đã phân phối.
-  - Chưa ví nào delegate, chưa có proposal. CHƯA audit.
+  - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 đã tạo. CHƯA audit.
 - Deploy lên mạng đã có Glamsterdam bằng Foundry 1.7.1 phải thêm `--skip-simulation`, nếu không sẽ hết gas.
 - Giao diện: design system tím đêm trong `frontend/src/styles/theme.css`. Đổi màu chỉ sửa file này, không viết màu trực tiếp trong component.
-- Cloudflare: chưa deploy. MetaMask thật (F1): chưa chạy.
+- Cloudflare Pages: https://govvote.pages.dev, tự deploy khi main đổi. MetaMask thật (F1): đang chạy, chưa ghi kết quả.
+- F1 phát hiện: mỗi block mới, trang bị thay bằng spinner nên giật. Đã sửa bằng `frontend/src/lib/heldSnapshot.ts`:
+  trang chỉ vẽ ảnh chụp trọn vẹn của một block và giữ nó tới khi block mới đọc xong. Test: `frontend/validation/p3-fix-05-block-refresh.spec.ts`.
 - `docs/phase3-screenshots/` là bằng chứng Phase 3 có hash trong `phase3-final-manifest.json`. Bộ e2e ghi đè thư mục này: chạy xong phải `git restore docs/phase3-screenshots`. Ảnh cho README ở `docs/screenshots/`.
 
 ### Foundry 1.7.1 riêng cho dự án
@@ -28,10 +30,9 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp 6 invariant thành 1 kết quả 
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `feat/sepolia-frontend`.
-2. Owner tạo project Cloudflare Pages theo `docs/hosting-cloudflare.md`. Kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md).
-3. F1: delegate, tạo proposal và bỏ phiếu bằng MetaMask thật (`docs/acceptance-metamask.md`).
-4. README và CV cuối.
+1. Owner review và merge PR `fix/block-refresh-flicker`; Cloudflare tự deploy lại.
+2. F1: bỏ phiếu bằng MetaMask thật, đợi hết hạn rồi đối chiếu ở trang Verify (`docs/acceptance-metamask.md`).
+3. README và CV cuối.
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
 
