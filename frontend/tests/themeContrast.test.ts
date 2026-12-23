@@ -39,6 +39,7 @@ const pairs: Array<[text: string, background: string]> = [
   ["success-ink", "success-fill"],
   ["success-ink", "success"],
   ["success", "success-bg"],
+  ["body", "success-bg"],
   ["amber-lit", "amber-deep"],
   ["teal-lit", "teal-deep"],
   ["pink-text", "pink-deep"],

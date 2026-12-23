@@ -17,7 +17,7 @@ export function QuorumProgress({
     <div className="mt-2 text-xs text-muted" data-testid="quorum-progress">
       <p className="wrap-anywhere">
         Quorum: {formatGov(progress.participation)} / {formatGov(quorum)} · {progress.percent} ·{" "}
-        {progress.met ? "Đã đạt" : "Chưa đạt"}
+        <span className="whitespace-nowrap">{progress.met ? "Đã đạt" : "Chưa đạt"}</span>
       </p>
       <div
         role="progressbar"

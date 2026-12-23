@@ -38,7 +38,7 @@ export function Notice({
   title,
   children,
 }: {
-  tone?: "info" | "warn" | "error";
+  tone?: "info" | "warn" | "error" | "success";
   title?: string;
   children: ReactNode;
 }) {
@@ -46,13 +46,18 @@ export function Notice({
     info: "tile tile-violet",
     warn: "tile tile-amber",
     error: "border border-danger-line bg-danger-bg text-danger",
+    success: "border border-success-fill bg-success-bg text-body",
   } as const;
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
       className={`rounded-xl p-3 text-sm wrap-anywhere ${tones[tone]}`}
     >
-      {title && <p className="font-semibold">{title}</p>}
+      {title && (
+        <p className={`font-semibold ${tone === "success" ? "text-base text-success" : ""}`}>
+          {title}
+        </p>
+      )}
       <div className={title ? "mt-1" : ""}>{children}</div>
     </div>
   );

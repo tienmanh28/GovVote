@@ -18,6 +18,9 @@ export function VerifyProposal({ id }: { id: bigint }) {
     calculated = result?.calculated;
   const p = evidence?.proposal,
     q = evidence?.quorum;
+  // Chưa chạy hoặc đang chạy thì chưa có gì để đối chiếu: không bày ra các ô trống.
+  const finished = !!result && status !== "RUNNING";
+  const hasEvidence = finished && (!!evidence || !!calculated);
   const amount = (v: bigint | undefined) => (v === undefined ? "Chưa có dữ liệu" : formatGov(v));
   return (
     <div className="space-y-4" data-testid="verification-page">
@@ -29,42 +32,36 @@ export function VerifyProposal({ id }: { id: bigint }) {
         Xem proposal
       </a>
       <Notice>
-        Kiểm chứng tính nhất quán tại một block. VERIFIED không đồng nghĩa proposal được thông qua,
-        contract đã audit hoặc source đã verify trên Etherscan.{" "}
-        {profile === DEFAULT_CHAIN_PROFILE
-          ? `Chỉ dùng ${profile.displayName}`
-          : `Mạng ${profile.displayName}`}
-        ; không cần kết nối ví.
+        <p>
+          Trang này đếm lại từng phiếu từ nhật ký trên blockchain (event), rồi so với tổng số phiếu
+          contract đang lưu (storage).
+        </p>
+        <p className="mt-2">
+          VERIFIED nghĩa là hai bên khớp nhau tại một block; không đồng nghĩa proposal được thông
+          qua, contract đã audit hoặc source đã verify trên Etherscan.{" "}
+          {profile === DEFAULT_CHAIN_PROFILE
+            ? `Chỉ dùng ${profile.displayName}`
+            : `Mạng ${profile.displayName}`}
+          ; không cần kết nối ví.
+        </p>
       </Notice>
       <Card>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Stat label="Chain ID" value={cfg.chainId.toString()} />
-          <Stat label="GovVote" value={<ExplorerValue kind="address" value={cfg.govVote} />} />
-          <Stat
-            label="Nguồn RPC (ẩn credentials/path)"
-            value={result?.input.rpcSource ?? rpcSource(cfg.primaryRpcUrl ?? cfg.rpcUrl)}
-          />
-          <Stat label="Block tham chiếu H" value={context?.head.toString() ?? "Chưa chọn"} />
-          <Stat
-            label="Latest lúc bắt đầu"
-            value={context?.latest.toString() ?? "Chưa có dữ liệu"}
-          />
-          <Stat
-            label="Hoàn tất verification thành công trong phiên"
-            value={status === "VERIFIED" ? (context?.checkedAt ?? "Chưa có") : "Chưa có"}
-          />
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => void run()}>{status === "RUNNING" ? "Chạy lại" : "Verify"}</Button>
+          {result && !["IDLE", "RUNNING", "VERIFIED"].includes(status) && (
+            <Button variant="secondary" onClick={() => void run()}>
+              Retry — Thử lại
+            </Button>
+          )}
         </div>
-        <p className="mt-3 text-sm break-all">Hash H: {context?.hash ?? "Chưa có dữ liệu"}</p>
-        <p className="mt-2 text-xs">
-          {profile === DEFAULT_CHAIN_PROFILE
-            ? "Deployment evidence local"
-            : "Deployment evidence public testnet"}
-          : kiểm bytecode, token liên kết và ProposalCreated đối chiếu storage. Không phải chứng
-          nhận nguồn contract công khai. Weight từng voter chưa đối chiếu getPastVotes.
-        </p>
-      </Card>
-      <Card>
-        <label htmlFor="verify-confirmations" className="block">
+        {status !== "IDLE" && (
+          <p className="mt-3 text-sm" data-testid="verify-progress">
+            Tiến độ: {progress?.requests ?? 0} requests; {progress?.ranges ?? 0} ranges;{" "}
+            {progress?.logs ?? 0} logs (gồm ProposalCreated).{" "}
+            {progress?.through !== undefined ? `Đã quét tới block ${progress.through}.` : ""}
+          </p>
+        )}
+        <label htmlFor="verify-confirmations" className="mt-4 block text-sm">
           Số block phía sau H (confirmations)
         </label>
         <input
@@ -78,89 +75,121 @@ export function VerifyProposal({ id }: { id: bigint }) {
           H = latest − confirmations; mặc định {String(profile.confirmations)}, tối thiểu 1. Đây là
           chính sách xác nhận, không bảo đảm finality tuyệt đối.
         </p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          <Button onClick={() => void run()}>{status === "RUNNING" ? "Chạy lại" : "Verify"}</Button>
-          {result && !["IDLE", "RUNNING", "VERIFIED"].includes(status) && (
-            <Button variant="secondary" onClick={() => void run()}>
-              Retry — Thử lại
-            </Button>
-          )}
-        </div>
-        <p className="mt-3 text-sm" data-testid="verify-progress">
-          Tiến độ: {progress?.requests ?? 0} requests; {progress?.ranges ?? 0} ranges;{" "}
-          {progress?.logs ?? 0} logs (gồm ProposalCreated).{" "}
-          {progress?.through !== undefined ? `Đã quét tới block ${progress.through}.` : ""}
-        </p>
       </Card>
       <div data-testid="verify-verdict" data-status={status}>
         <Notice
           tone={
             status === "MISMATCH" || status === "RPC_ERROR" || status === "INVALID_INPUT"
               ? "error"
-              : "info"
+              : status === "VERIFIED"
+                ? "success"
+                : "info"
           }
-          title={status}
+          title={status === "IDLE" ? "Chưa chạy" : status}
         >
           {result?.message ?? "Bấm Verify để bắt đầu đọc bằng chứng."}
           {result?.reason && <p>Mã lý do: {result.reason}</p>}
         </Notice>
       </div>
-      <Card>
-        <h2 className="font-semibold">Vote evidence</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Stat label="For từ event" value={amount(calculated?.forVotes)} tint="teal" />
-          <Stat label="Against từ event" value={amount(calculated?.againstVotes)} tint="pink" />
-          <Stat label="For từ storage tại H" value={amount(p?.forVotes)} tint="teal" />
-          <Stat label="Against từ storage tại H" value={amount(p?.againstVotes)} tint="pink" />
-          <Stat label="Participation (For + Against)" value={amount(calculated?.participation)} />
-          <Stat
-            label="Vote logs duy nhất"
-            value={calculated?.uniqueLogs.toString() ?? "Chưa đối chiếu"}
-          />
-        </div>
-      </Card>
-      <Card>
-        <h2 className="font-semibold">Quorum tại snapshot</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Stat label="Snapshot block" value={p?.snapshotBlock.toString() ?? "Chưa có dữ liệu"} />
-          <Stat label="Historical total supply" value={amount(q?.pastTotalSupply)} />
-          <Stat label="Quorum bps" value={q?.quorumBps.toString() ?? "Chưa có dữ liệu"} />
-          <Stat
-            label="Quorum tính lại / contract"
-            value={`${amount(calculated?.quorum)} / ${amount(q?.contractQuorum)}`}
-          />
-        </div>
-        <p className="mt-3 text-sm">
-          {calculated && q
-            ? `Đối chiếu quorum: ${calculated.quorum === q.contractQuorum ? "Khớp" : "Không khớp"}. Participation/quorum: ${formatGov(calculated.participation)} / ${formatGov(calculated.quorum)}.`
-            : "Chưa đủ dữ liệu để kết luận quorum; snapshot có thể chưa chốt."}
-        </p>
-      </Card>
-      <Card>
-        <h2 className="font-semibold">State verification</h2>
-        <p className="mt-2">
-          Expected: {calculated ? stateLabel(calculated.expectedState) : "Chưa tính đủ"}
-        </p>
-        <p>
-          Contract tại H:{" "}
-          {evidence?.contractState !== undefined ? stateLabel(evidence.contractState) : "Chưa đọc"}
-        </p>
-        <p>
-          Đối chiếu:{" "}
-          {calculated && evidence?.contractState !== undefined
-            ? calculated.expectedState === evidence.contractState
-              ? "Khớp"
-              : "Không khớp"
-            : "Chưa đủ dữ liệu"}
-        </p>
-        <p className="mt-2 text-sm">
-          {evidence?.contractState === 0n || evidence?.contractState === 1n
-            ? "Kết quả bỏ phiếu chưa cuối cùng tại H."
-            : evidence?.contractState !== undefined
-              ? "Proposal đã kết thúc tại H; xem state để biết thông qua hay không."
-              : "Chưa xác định kết quả bỏ phiếu."}
-        </p>
-      </Card>
+      {hasEvidence && (
+        <>
+          <Card>
+            <h2 className="font-semibold">Đối chiếu số phiếu (vote evidence)</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Stat label="For từ event" value={amount(calculated?.forVotes)} tint="teal" />
+              <Stat label="Against từ event" value={amount(calculated?.againstVotes)} tint="pink" />
+              <Stat label="For từ storage tại H" value={amount(p?.forVotes)} tint="teal" />
+              <Stat label="Against từ storage tại H" value={amount(p?.againstVotes)} tint="pink" />
+              <Stat
+                label="Participation (For + Against)"
+                value={amount(calculated?.participation)}
+              />
+              <Stat
+                label="Vote logs duy nhất"
+                value={calculated?.uniqueLogs.toString() ?? "Chưa đối chiếu"}
+              />
+            </div>
+          </Card>
+          <Card>
+            <h2 className="font-semibold">Quorum tại snapshot</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Stat
+                label="Snapshot block"
+                value={p?.snapshotBlock.toString() ?? "Chưa có dữ liệu"}
+              />
+              <Stat label="Historical total supply" value={amount(q?.pastTotalSupply)} />
+              <Stat label="Quorum bps" value={q?.quorumBps.toString() ?? "Chưa có dữ liệu"} />
+              <Stat
+                label="Quorum tính lại / contract"
+                value={`${amount(calculated?.quorum)} / ${amount(q?.contractQuorum)}`}
+              />
+            </div>
+            <p className="mt-3 text-sm">
+              {calculated && q
+                ? `Đối chiếu quorum: ${calculated.quorum === q.contractQuorum ? "Khớp" : "Không khớp"}. Participation/quorum: ${formatGov(calculated.participation)} / ${formatGov(calculated.quorum)}.`
+                : "Chưa đủ dữ liệu để kết luận quorum; snapshot có thể chưa chốt."}
+            </p>
+          </Card>
+          <Card>
+            <h2 className="font-semibold">Đối chiếu trạng thái (state)</h2>
+            <p className="mt-2">
+              Tính lại từ phiếu:{" "}
+              {calculated ? stateLabel(calculated.expectedState) : "Chưa tính đủ"}
+            </p>
+            <p>
+              Contract tại H:{" "}
+              {evidence?.contractState !== undefined
+                ? stateLabel(evidence.contractState)
+                : "Chưa đọc"}
+            </p>
+            <p>
+              Đối chiếu:{" "}
+              {calculated && evidence?.contractState !== undefined
+                ? calculated.expectedState === evidence.contractState
+                  ? "Khớp"
+                  : "Không khớp"
+                : "Chưa đủ dữ liệu"}
+            </p>
+            <p className="mt-2 text-sm">
+              {evidence?.contractState === 0n || evidence?.contractState === 1n
+                ? "Kết quả bỏ phiếu chưa cuối cùng tại H."
+                : evidence?.contractState !== undefined
+                  ? "Proposal đã kết thúc tại H; xem state để biết thông qua hay không."
+                  : "Chưa xác định kết quả bỏ phiếu."}
+            </p>
+          </Card>
+        </>
+      )}
+      {finished && (
+        <Card>
+          <h2 className="mb-3 font-semibold">Mốc đối chiếu</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Stat label="Chain ID" value={cfg.chainId.toString()} />
+            <Stat label="GovVote" value={<ExplorerValue kind="address" value={cfg.govVote} />} />
+            <Stat
+              label="Nguồn RPC (ẩn credentials/path)"
+              value={result?.input.rpcSource ?? rpcSource(cfg.primaryRpcUrl ?? cfg.rpcUrl)}
+            />
+            <Stat label="Block tham chiếu H" value={context?.head.toString() ?? "Chưa chọn"} />
+            <Stat
+              label="Latest lúc bắt đầu"
+              value={context?.latest.toString() ?? "Chưa có dữ liệu"}
+            />
+            <Stat
+              label="Hoàn tất verification thành công trong phiên"
+              value={status === "VERIFIED" ? (context?.checkedAt ?? "Chưa có") : "Chưa có"}
+            />
+          </div>
+          <p className="mt-3 text-sm break-all">Hash H: {context?.hash ?? "Chưa có dữ liệu"}</p>
+          <p className="mt-2 text-xs">
+            {profile === DEFAULT_CHAIN_PROFILE
+              ? "Deployment evidence local"
+              : "Deployment evidence public testnet"}
+            : kiểm bytecode, token liên kết và ProposalCreated đối chiếu storage. Không phải chứng
+            nhận nguồn contract công khai. Weight từng voter chưa đối chiếu getPastVotes.
+          </p>
+        </Card>
+      )}
       <Card>
         <h2 className="font-semibold">Tự kiểm bằng CLI</h2>
         <p className="mt-2 text-sm">

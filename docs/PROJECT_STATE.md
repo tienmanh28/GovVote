@@ -5,15 +5,15 @@
 
 ## Snapshot (đo ngày 23/12/2026, tối đa 40 dòng)
 
-- main = `2fe3caf` (merge PR #16) khi mở PR sửa giật trang. PR #1 tới #16 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- main = `c12de67` (merge PR #17) khi mở PR tinh chỉnh giao diện điện thoại. PR #1 tới #17 đã merge. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 54, Vitest 232 (gồm 47 test tương phản của theme), CLI 37, Playwright 83 (50 + 12 + 3 + 18).
+- Số test chuẩn: Forge 54, Vitest 233 (gồm 48 test tương phản của theme), CLI 37, Playwright 87 (54 + 12 + 3 + 18).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime. `src/` đóng băng, không được đổi.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
   - Đã phân phối đủ 1.000.000 GOV cho 4 ví demo; deployer `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E` còn 0 GOV.
   - `check-state.sh distribution` ĐẠT. `post-deploy` giờ báo lỗi là bình thường vì đã phân phối.
-  - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 đã tạo. CHƯA audit.
+  - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 và #2 đã tạo và bỏ phiếu xong, chờ hết hạn. CHƯA audit.
 - Deploy lên mạng đã có Glamsterdam bằng Foundry 1.7.1 phải thêm `--skip-simulation`, nếu không sẽ hết gas.
 - Giao diện: design system tím đêm trong `frontend/src/styles/theme.css`. Đổi màu chỉ sửa file này, không viết màu trực tiếp trong component.
 - Cloudflare Pages: https://govvote.pages.dev, tự deploy khi main đổi. MetaMask thật (F1): đang chạy, chưa ghi kết quả.
@@ -30,8 +30,8 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp 6 invariant thành 1 kết quả 
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `fix/block-refresh-flicker`; Cloudflare tự deploy lại.
-2. F1: bỏ phiếu bằng MetaMask thật, đợi hết hạn rồi đối chiếu ở trang Verify (`docs/acceptance-metamask.md`).
+1. Owner review và merge PR `feat/mobile-polish`; Cloudflare tự deploy lại.
+2. F1: đợi proposal #1 và #2 hết hạn (24/12/2026), đối chiếu ở trang Verify rồi ghi kết quả (`docs/acceptance-metamask.md`).
 3. README và CV cuối.
 
 ### Nợ (chỉ liệt kê, chưa xử lý)

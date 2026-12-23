@@ -137,7 +137,9 @@ export function ProposalList() {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="status-filter">Trạng thái trong trang:</label>
+        <label htmlFor="status-filter">
+          {window.pages > 1n ? "Trạng thái trong trang:" : "Trạng thái:"}
+        </label>
         <select
           id="status-filter"
           value={filter}
@@ -151,23 +153,26 @@ export function ProposalList() {
         </select>
       </div>
       <p className="text-xs text-muted">
-        Lọc trong tối đa 10 ID của trang này; Closed gồm Succeeded và Defeated. Duyệt trang khác để
-        xem proposal cũ. Dữ liệu tại block {block.toString()}.
+        {window.pages > 1n &&
+          "Lọc trong tối đa 10 ID của trang này. Duyệt trang khác để xem proposal cũ. "}
+        Closed gồm Succeeded và Defeated. Dữ liệu tại block {block.toString()}.
       </p>
-      <div className="flex flex-wrap items-center gap-3" aria-label="Phân trang proposal">
-        <Button disabled={window.page === 0n} onClick={() => setPage(window.page - 1n)}>
-          Trang mới hơn
-        </Button>
-        <span data-testid="page-number">
-          Trang {(window.page + 1n).toString()} / {window.pages.toString()}
-        </span>
-        <Button
-          disabled={window.page + 1n >= window.pages}
-          onClick={() => setPage(window.page + 1n)}
-        >
-          Trang cũ hơn
-        </Button>
-      </div>
+      {window.pages > 1n && (
+        <div className="flex flex-wrap items-center gap-3" aria-label="Phân trang proposal">
+          <Button disabled={window.page === 0n} onClick={() => setPage(window.page - 1n)}>
+            Trang mới hơn
+          </Button>
+          <span data-testid="page-number">
+            Trang {(window.page + 1n).toString()} / {window.pages.toString()}
+          </span>
+          <Button
+            disabled={window.page + 1n >= window.pages}
+            onClick={() => setPage(window.page + 1n)}
+          >
+            Trang cũ hơn
+          </Button>
+        </div>
+      )}
       {n === 0n && <Notice>Chưa có proposal nào.</Notice>}
       {n > 0n && rows.length === 0 && (
         <Notice>Không có proposal khớp bộ lọc trong trang này.</Notice>

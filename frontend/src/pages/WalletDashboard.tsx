@@ -73,7 +73,6 @@ export function WalletDashboard() {
   if (!address) {
     return (
       <div className="space-y-4">
-        {stamp}
         <h1 className="text-xl font-bold sm:text-2xl">Ví của tôi</h1>
         <Notice>Kết nối ví để xem số dư, voting power và người được ủy quyền.</Notice>
       </div>
