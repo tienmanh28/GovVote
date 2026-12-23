@@ -15,17 +15,17 @@ PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, k�
 
 Không nâng npm dependency trong PR-C. Khi contract đổi phải sync/review ABI trước commit theo quy trình riêng. Pages chỉ nhận build static đã được Owner duyệt.
 
-Biến build cần có, dùng placeholder, không điền credential:
+Biến build cho site thật. Mọi giá trị đều công khai, không điền credential:
 
 | Biến | Ý nghĩa |
 |---|---|
-| `VITE_CHAIN_ID` | `<SUPPORTED_CHAIN_ID>`: 31337 hoặc 11155111 theo deployment thật đã xác minh |
-| `VITE_RPC_URL` | `<PUBLIC_READ_RPC_URL>`: RPC HTTP(S) được Owner chọn, hosting thật phải HTTPS, không secret/credential |
+| `VITE_CHAIN_ID` | `11155111` (Sepolia) |
+| `VITE_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com`: RPC công khai, không cần khóa |
 | `VITE_RPC_FALLBACK_URLS` | tùy chọn tối đa hai URL, phân cách dấu phẩy, cùng chain/contract đã kiểm; để trống nếu không có |
-| `VITE_GOV_TOKEN` | `<GOV_TOKEN_ADDRESS>` từ receipt đã kiểm |
-| `VITE_GOV_VOTE` | `<GOV_VOTE_ADDRESS>` từ receipt đã kiểm |
+| `VITE_GOV_TOKEN` | `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156` |
+| `VITE_GOV_VOTE` | `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636` |
 
-VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Không tự chọn một Sepolia RPC công khai trong E1. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Sepolia profile chỉ được kiểm bằng fixture ở D0; website thật cần deployment và bước Owner duyệt riêng.
+VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Trên Sepolia, web hỏi block mới mỗi 6 giây (Anvil: 1 giây) để không quá tải RPC miễn phí. Thử ngày 23/12/2026 trên Anvil giả lập chain 11155111 có Multicall3 (contract gộp nhiều lệnh đọc): trang danh sách gọi khoảng 40 request mỗi phút, và trang Verify cho kết quả VERIFIED. RPC công khai thật trong trình duyệt **chưa xác minh**.
 
 ## Các bước dashboard Owner tự làm sau này
 

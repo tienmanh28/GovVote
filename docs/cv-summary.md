@@ -6,7 +6,7 @@ Dự án học tập dApp bỏ phiếu DAO on-chain theo đặc tả v1.1: GovTo
 
 ### Số liệu từ CI mới nhất trên main tại lúc soạn
 
-Nguồn: [run 43744115832](https://github.com/tienmanh28/GovVote/actions/runs/43744115832), ngày 15/11/2026 UTC, main **2cc3477ffd49f7d7b231e9826c091ac8c4418605**, bốn job SUCCESS. Đã đọc log từng bộ; không dùng số của PR chưa merge (#6), không cộng lượt snapshot thành test mới. Sau đó PR giao diện thêm 47 test tương phản, nên Vitest hiện là 224.
+Nguồn: [run 43744115832](https://github.com/tienmanh28/GovVote/actions/runs/43744115832), ngày 15/11/2026 UTC, main **2cc3477ffd49f7d7b231e9826c091ac8c4418605**, bốn job SUCCESS. Đã đọc log từng bộ; không dùng số của PR chưa merge (#6), không cộng lượt snapshot thành test mới. Sau đó PR giao diện thêm 47 test tương phản, nên Vitest thành 224; PR frontend Sepolia thêm 4, thành 228.
 
 | Job                                         | Thời gian job | Test thực tế                                                   |
 | ------------------------------------------- | ------------- | -------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Nguồn: [run 43744115832](https://github.com/tienmanh28/GovVote/actions/runs/43
 ## English CV bullets
 
 - Built a Solidity DAO voting dApp with fixed-supply ERC-20Votes, historical voting power, snapshot-based quorum, and a React/TypeScript frontend.
-- Validated the main branch with four passing CI jobs: 54 Foundry, 224 Vitest, 37 CLI, and 67 Playwright tests on local Anvil.
+- Validated the main branch with four passing CI jobs: 54 Foundry, 228 Vitest, 37 CLI, and 67 Playwright tests on local Anvil.
 - Added fuzz and stateful invariant coverage; documented a manual mutation experiment that detected duplicate-log tally inflation.
 - Implemented shared CLI/browser verification of events against on-chain storage and state, with block-hash-pinned reads and bounded HTTP response parsing.
 - Deployed and source-verified both contracts on the Sepolia testnet (unaudited); traced a failed first deployment to post-Glamsterdam gas repricing that the local simulator did not model, and fixed it with node-side gas estimation.
