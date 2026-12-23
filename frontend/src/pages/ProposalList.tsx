@@ -10,6 +10,7 @@ import { govVoteAbi } from "../abi/govVote.ts";
 import { useAppConfig } from "../appContext.ts";
 import { Button, Card, Notice, Spinner, StateBadge } from "../components/ui.tsx";
 import { formatGov } from "../lib/format.ts";
+import { useHeldSnapshot } from "../lib/heldSnapshot.ts";
 import { useCurrentBlock } from "../lib/useCurrentBlock.ts";
 
 export function ProposalList() {
@@ -17,20 +18,19 @@ export function ProposalList() {
   const [filter, setFilter] = useState<StatusFilter>("all");
   const cfg = useAppConfig();
   const { govVote } = cfg;
-  const block = useCurrentBlock();
-  const enabled = block !== undefined;
+  const latest = useCurrentBlock();
+  const enabled = latest !== undefined;
   const count = useReadContract({
     chainId: cfg.chainId,
     address: govVote,
     abi: govVoteAbi,
     functionName: "proposalCount",
-    blockNumber: block,
+    blockNumber: latest,
     query: { enabled },
   });
-  const n = count.data ?? 0n;
+  const total = count.data ?? 0n;
   // Mới nhất lên đầu.
-  const window = proposalWindow(n, requestedPage);
-  const { ids } = window;
+  const { ids } = proposalWindow(total, requestedPage);
   const proposals = useReadContracts({
     allowFailure: false,
     contracts: ids.map(
@@ -43,7 +43,7 @@ export function ProposalList() {
           args: [id],
         }) as const,
     ),
-    blockNumber: block,
+    blockNumber: latest,
     query: { enabled: enabled && ids.length > 0 },
   });
   const states = useReadContracts({
@@ -58,14 +58,14 @@ export function ProposalList() {
           args: [id],
         }) as const,
     ),
-    blockNumber: block,
+    blockNumber: latest,
     query: { enabled: enabled && ids.length > 0 },
   });
 
   // quorumVotes revert ở snapshot chưa hoàn tất: tuyệt đối không gọi trong Pending.
   const finalized = ids.filter((_, i) => {
     const p = proposals.data?.[i];
-    return p && block !== undefined && block > p.snapshotBlock;
+    return p && latest !== undefined && latest > p.snapshotBlock;
   });
   const quorums = useReadContracts({
     allowFailure: false,
@@ -79,14 +79,34 @@ export function ProposalList() {
           args: [id],
         }) as const,
     ),
-    blockNumber: block,
+    blockNumber: latest,
     query: { enabled: enabled && finalized.length > 0 },
   });
   const reads = [count, proposals, states, quorums];
   const freshness = useFreshness(
-    n === 0n ? [count] : [count, proposals, states, ...(finalized.length ? [quorums] : [])],
-    `${cfg.rpcUrl}:${window.page}`,
-    block,
+    total === 0n ? [count] : [count, proposals, states, ...(finalized.length ? [quorums] : [])],
+    // Theo trang được yêu cầu: lúc proposalCount của block mới chưa về, trang tính ra tạm thời là 0.
+    `${cfg.rpcUrl}:${requestedPage}`,
+    latest,
+  );
+  // Bảng chỉ vẽ từ `view`: mọi dòng thuộc cùng một block, giữ nguyên tới khi block mới đọc xong hết.
+  const view = useHeldSnapshot(
+    latest !== undefined &&
+      count.data !== undefined &&
+      (total === 0n || (proposals.data && states.data && (finalized.length === 0 || quorums.data)))
+      ? {
+          block: latest,
+          n: total,
+          window: proposalWindow(total, requestedPage),
+          rows: ids.map((id, i) => ({
+            id,
+            p: proposals.data?.[i],
+            s: states.data?.[i],
+            q: quorums.data?.[finalized.indexOf(id)],
+          })),
+        }
+      : undefined,
+    `${cfg.rpcUrl}:${requestedPage}`,
   );
   const stamp = <DataFreshness info={freshness} />;
   if (reads.some((q) => q.error))
@@ -97,29 +117,15 @@ export function ProposalList() {
       </>
     );
 
-  if (count.data === undefined)
+  if (!view)
     return (
       <>
         {stamp}
-        <Spinner />
+        <Spinner label={count.data === undefined ? undefined : "Đang tải trang proposal…"} />
       </>
     );
-
-  if (n > 0n && (!proposals.data || !states.data || (finalized.length > 0 && !quorums.data)))
-    return (
-      <>
-        {stamp}
-        <Spinner label="Đang tải trang proposal…" />
-      </>
-    );
-  const rows = ids
-    .map((id, i) => ({
-      id,
-      p: proposals.data?.[i],
-      s: states.data?.[i],
-      q: quorums.data?.[finalized.indexOf(id)],
-    }))
-    .filter((row) => row.s !== undefined && matchesStatus(row.s, filter));
+  const { block, n, window } = view;
+  const rows = view.rows.filter((row) => row.s !== undefined && matchesStatus(row.s, filter));
 
   return (
     <div className="space-y-4">
@@ -146,7 +152,7 @@ export function ProposalList() {
       </div>
       <p className="text-xs text-muted">
         Lọc trong tối đa 10 ID của trang này; Closed gồm Succeeded và Defeated. Duyệt trang khác để
-        xem proposal cũ. Dữ liệu tại block {block?.toString()}.
+        xem proposal cũ. Dữ liệu tại block {block.toString()}.
       </p>
       <div className="flex flex-wrap items-center gap-3" aria-label="Phân trang proposal">
         <Button disabled={window.page === 0n} onClick={() => setPage(window.page - 1n)}>

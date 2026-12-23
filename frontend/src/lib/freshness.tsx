@@ -60,15 +60,19 @@ export function DataFreshness({ info }: { info: Freshness }) {
     >
       Lần hoàn tất đọc thành công: {info.at ? new Date(info.at).toISOString() : "Chưa có"}
       {info.block !== undefined ? ` · block ${info.block}` : ""}. Trạng thái:{" "}
-      {
+      {/* Bề rộng tối thiểu bằng chữ dài nhất: đổi trạng thái không làm đoạn này xuống dòng khác đi, trang không xê dịch. */}
+      <span className="inline-block min-w-[9.5em]">
         {
-          ready: "Đã đọc thành công",
-          loading: "Đang tải",
-          refreshing: "Đang làm mới",
-          "stale/error": "Dữ liệu cũ / lỗi",
-        }[info.state]
-      }
-      . Đây là thời điểm đọc, không phải đồng hồ hiện tại hoặc chứng nhận finality.
+          {
+            ready: "Đã đọc thành công",
+            loading: "Đang tải",
+            refreshing: "Đang làm mới",
+            "stale/error": "Dữ liệu cũ / lỗi",
+          }[info.state]
+        }
+        .
+      </span>{" "}
+      Đây là thời điểm đọc, không phải đồng hồ hiện tại hoặc chứng nhận finality.
     </p>
   );
 }

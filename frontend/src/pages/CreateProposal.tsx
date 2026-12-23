@@ -17,6 +17,7 @@ import { useAppConfig, useWallet } from "../appContext.ts";
 import { Button, Card, Notice, Stat, TxStatusView } from "../components/ui.tsx";
 import { checkProposalInput } from "../lib/bytes.ts";
 import { formatGov } from "../lib/format.ts";
+import { useHeldSnapshot } from "../lib/heldSnapshot.ts";
 import { isBusy } from "../lib/txMachine.ts";
 import { useCurrentBlock } from "../lib/useCurrentBlock.ts";
 import { useTx } from "../lib/useTx.ts";
@@ -26,9 +27,9 @@ export function CreateProposal() {
   const profile = requireChainProfile(cfg.chainId);
   const wagmiConfig = useConfig();
   const { address, canWrite, isConnected } = useWallet();
-  const block = useCurrentBlock();
+  const latest = useCurrentBlock();
   // Không hỏi timepoint tương lai hoặc trừ dưới genesis khi block chưa sẵn sàng.
-  const previousBlock = block !== undefined && block > 0n ? block - 1n : undefined;
+  const beforeLatest = latest !== undefined && latest > 0n ? latest - 1n : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [createdId, setCreatedId] = useState<bigint | null>(null);
@@ -56,8 +57,8 @@ export function CreateProposal() {
     abi: govTokenAbi,
     functionName: "getVotes",
     args: [address!],
-    blockNumber: block,
-    query: { enabled: !!address && block !== undefined },
+    blockNumber: latest,
+    query: { enabled: !!address && latest !== undefined },
   });
 
   // Ghim cả state đọc và timepoint: tại B chỉ kiểm quyền đã chốt ở B-1, không dự đoán B+1.
@@ -66,12 +67,27 @@ export function CreateProposal() {
     address: cfg.govToken,
     abi: govTokenAbi,
     functionName: "getPastVotes",
-    args: [address!, previousBlock ?? 0n],
-    blockNumber: block,
-    query: { enabled: !!address && previousBlock !== undefined },
+    args: [address!, beforeLatest ?? 0n],
+    blockNumber: latest,
+    query: { enabled: !!address && beforeLatest !== undefined },
   });
   const reads = [threshold, maxTitle, maxDesc, ...(address ? [votes, eligibility] : [])];
-  const freshness = useFreshness(reads, `${cfg.rpcUrl}:${address ?? ""}`, block);
+  const freshness = useFreshness(reads, `${cfg.rpcUrl}:${address ?? ""}`, latest);
+  // Hai con số theo block được thay cùng lúc, giữ bản cũ tới khi block mới đọc xong: nút gửi và form không chớp.
+  const view = useHeldSnapshot(
+    latest !== undefined &&
+      (!address || (votes.data !== undefined && eligibility.data !== undefined))
+      ? {
+          block: latest,
+          previousBlock: beforeLatest,
+          votes: votes.data,
+          eligibility: eligibility.data,
+        }
+      : undefined,
+    `${cfg.rpcUrl}:${address ?? ""}`,
+  );
+  const block = view?.block;
+  const previousBlock = view?.previousBlock;
   const stamp = <DataFreshness info={freshness} />;
   if (reads.some((q) => q.error))
     return (
@@ -89,18 +105,18 @@ export function CreateProposal() {
     Number(maxDesc.data ?? 0n),
   );
   const enoughPower =
-    eligibility.data !== undefined &&
+    view?.eligibility !== undefined &&
     threshold.data !== undefined &&
-    eligibility.data >= threshold.data;
+    view.eligibility >= threshold.data;
 
   let blockReason: string | null = null;
   if (!isConnected) blockReason = "Kết nối ví để tạo proposal.";
   else if (!canWrite)
     blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
-  else if (eligibility.data === undefined || threshold.data === undefined)
+  else if (view?.eligibility === undefined || threshold.data === undefined)
     blockReason = "Đang tải voting power…";
   else if (!enoughPower)
-    blockReason = `Voting power tại block trước (${previousBlock?.toString() ?? "…"}) là ${formatGov(eligibility.data)}, cần tối thiểu ${formatGov(threshold.data)}. Nếu vừa delegate hoặc nhận quyền, hãy đợi block mới.`;
+    blockReason = `Voting power tại block trước (${previousBlock?.toString() ?? "…"}) là ${formatGov(view.eligibility)}, cần tối thiểu ${formatGov(threshold.data)}. Nếu vừa delegate hoặc nhận quyền, hãy đợi block mới.`;
   else if (!limitsReady) blockReason = "Đang tải giới hạn độ dài…";
   else if (!check.ok) blockReason = check.titleError ?? check.descriptionError;
 
@@ -153,7 +169,7 @@ export function CreateProposal() {
         <Stat
           label={`Voting power hiện tại của ví (block ${block?.toString() ?? "…"})`}
           value={
-            address ? (votes.data !== undefined ? formatGov(votes.data) : "…") : "Chưa kết nối ví"
+            address ? (view?.votes !== undefined ? formatGov(view.votes) : "…") : "Chưa kết nối ví"
           }
           hint="getVotes(ví) chỉ tham khảo hiện tại; gate dùng quyền tại block trước, không phải số dư."
           testId="current-votes"
@@ -162,8 +178,8 @@ export function CreateProposal() {
           label={`Quyền tạo proposal tại block trước (${previousBlock?.toString() ?? "…"})`}
           value={
             address
-              ? eligibility.data !== undefined
-                ? formatGov(eligibility.data)
+              ? view?.eligibility !== undefined
+                ? formatGov(view.eligibility)
                 : "…"
               : "Chưa kết nối ví"
           }
