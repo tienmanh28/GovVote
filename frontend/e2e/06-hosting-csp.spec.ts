@@ -36,7 +36,6 @@ test("CSP cho phép các trang chính và ví injected ở ba kích thước", a
         true,
       );
     }
-    await page.getByRole("button", { name: "Verify", exact: true }).click();
     await expect(page.getByTestId("verify-verdict")).toHaveAttribute("data-status", "VERIFIED");
     expect(violations).toEqual([]);
   }

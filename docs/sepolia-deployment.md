@@ -83,13 +83,11 @@ RPC là máy chủ để đọc và gửi giao dịch. Endpoint thử: `https://
 | CORS preflight (trình duyệt hỏi quyền trước) `OPTIONS` | HTTP 204, cho phép `POST` và header `content-type` |
 | Đọc state theo block hash (EIP-1898), strict verifier cần | được chấp nhận ở block mới nhất |
 
-Các phép thử `eth_getLogs` lọc theo địa chỉ GovToken và kết thúc ở block mới nhất. Kết quả lấy bằng `curl`, chưa thử trong trình duyệt thật, chưa đo giới hạn tốc độ. Đây chưa phải quyết định chọn RPC cho frontend.
+Các phép thử `eth_getLogs` lọc theo địa chỉ GovToken và kết thúc ở block mới nhất. Kết quả lấy bằng `curl`, chưa đo giới hạn tốc độ. Sau đó endpoint này được chọn cho frontend và chạy được trong trình duyệt thật.
 
 ## Giới hạn
 
 - Chỉ là testnet. GOV không có giá trị tiền thật. Chưa deploy mainnet.
 - **CHƯA audit** (kiểm toán bảo mật). "Verified" trên Etherscan chỉ nói source khớp bytecode, không nói contract an toàn.
-- Chưa ví nào delegate (ủy quyền phiếu), nên `getVotes` của cả bốn ví bằng 0 và chưa ai tạo được proposal.
-- Chưa có proposal nào: `proposalCount` bằng 0. Vòng đời bỏ phiếu chưa chạy trên Sepolia.
-- Frontend chưa hosting, chưa chạy với contract Sepolia và chưa thử MetaMask thật.
+- Delegate, tạo proposal và bỏ phiếu bằng MetaMask thật làm sau bước deploy, ngày 23–24/12/2026. Kết quả ở [acceptance-sepolia.md](acceptance-sepolia.md).
 - Deployer từng giữ toàn bộ GOV rồi phân phối cho bốn ví demo của Owner, nên không gọi hệ thống là phi tập trung.

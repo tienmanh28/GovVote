@@ -71,8 +71,7 @@ async function setup(page: Page) {
 }
 const verdict = (page: Page) => page.getByTestId("verify-verdict");
 async function verify(page: Page) {
-  await page.goto("/#/verify/1");
-  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await page.goto("/#/verify/1"); // Trang tự xác minh khi mở, không cần bấm.
 }
 test("strict UI VERIFIED tại H, read-only không yêu cầu ví", async ({ page }) => {
   const { control } = await setup(page);
@@ -150,17 +149,20 @@ test("lần cũ hoàn tất sau lần mới không ghi đè verdict", async ({ p
   await page.waitForTimeout(300);
   await expect(verdict(page)).toHaveAttribute("data-status", "VERIFIED");
 });
-test("đổi route xóa verdict cũ", async ({ page }) => {
-  await setup(page);
+test("đổi route xóa verdict cũ, tự xác minh proposal mới", async ({ page }) => {
+  const { control } = await setup(page);
   await verify(page);
   await expect(verdict(page)).toHaveAttribute("data-status", "VERIFIED");
+  control.hold = true;
   await page.evaluate(() => {
     location.hash = "/verify/2";
   });
   await expect(
     page.getByRole("heading", { name: "Xác minh proposal #2", exact: true }),
   ).toBeVisible();
-  await expect(verdict(page)).toHaveAttribute("data-status", "IDLE");
+  await expect(verdict(page)).toHaveAttribute("data-status", "RUNNING");
+  await expect(page.getByTestId("verification-page")).not.toContainText("Đối chiếu số phiếu");
+  control.release();
 });
 test("đổi reference policy xóa verdict, chạy lại ở H mới", async ({ page }) => {
   await setup(page);

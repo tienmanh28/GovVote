@@ -1,6 +1,8 @@
 # GovVote
 
-[Tiếng Việt](README.vi.md)
+[Tiếng Việt](README.vi.md) | **[Live demo](https://govvote.pages.dev)** | [Changelog](CHANGELOG.md) (Vietnamese)
+
+[![CI](https://github.com/tienmanh28/GovVote/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tienmanh28/GovVote/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/tienmanh28/GovVote)](https://github.com/tienmanh28/GovVote/releases)
 
 GovVote is an on-chain DAO voting dApp for EVM chains. Voting is token-weighted, and voting power is read from a block-number snapshot (OpenZeppelin `ERC20Votes`). There is no owner, no proposal execution, and every configuration parameter is `immutable` after deploy.
 
@@ -11,12 +13,21 @@ Deployed on 23 December 2026 to Sepolia, a public Ethereum testnet. Source code 
 - GovToken: [`0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`](https://sepolia.etherscan.io/address/0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156#code)
 - GovVote: [`0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`](https://sepolia.etherscan.io/address/0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636#code)
 
-Nobody has delegated yet and there are no proposals on Sepolia. Transactions, gas and the out-of-gas incident are recorded in [docs/sepolia-deployment.md](docs/sepolia-deployment.md) (Vietnamese).
+Web app: **<https://govvote.pages.dev>**. Browsing and verifying results need no wallet.
+
+Two complete voting rounds were run there with real MetaMask on 23–24 December 2026, using the author's four demo wallets:
+
+| Proposal | For | Against | Turnout / quorum | Result | Check it yourself |
+|---|---:|---:|---:|---|---|
+| #1 | 200,000 | 650,000 | 850,000 / 100,000 | **Defeated**: quorum met, majority against | [Verify #1](https://govvote.pages.dev/#/verify/1) |
+| #2 | 600,000 | 250,000 | 850,000 / 100,000 | **Succeeded** | [Verify #2](https://govvote.pages.dev/#/verify/2) |
+
+The verify page recounts every vote from on-chain events and compares the total with contract storage. Every transaction is listed in [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md); the deployment, gas and out-of-gas incident are in [docs/sepolia-deployment.md](docs/sepolia-deployment.md) (both Vietnamese).
 
 ## Status
 
-- Chain profiles support **Anvil (31337)** and **Sepolia (11155111)**. Automated tests use isolated local Anvil; the Sepolia profile of the frontend and CLI is still checked with fixtures only.
-- **Contracts deployed to Sepolia only.** Not on mainnet or any other network. The frontend is not hosted.
+- Chain profiles support **Anvil (31337)** and **Sepolia (11155111)**. Automated tests use isolated local Anvil; Sepolia was checked by hand with real MetaMask and with the verify CLI.
+- **Contracts deployed to Sepolia only.** Not on mainnet or any other network. The frontend is hosted on Cloudflare Pages.
 - **No independent security audit.** It is a learning project; the GOV token has no monetary value.
 
 ## Supported chains
@@ -30,19 +41,18 @@ The CLI and frontend share [shared/chains.ts](shared/chains.ts). Mainnet (1) and
 
 64 is a conservative public-testnet confirmation policy, not a finality guarantee. Sepolia verification may lag roughly 13 minutes (64 × 12 seconds = 768 seconds, an estimate). Both labels describe bytecode, token linkage and event/storage consistency observed through an RPC; neither certifies authenticity, audited code or Etherscan source verification. See [threat model](docs/threat-model.md).
 
-Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; both default to 31337. Sepolia requires an explicit `VITE_RPC_URL` / `GOV_RPC_URL` and the correct contract addresses. No public RPC endpoint is supplied automatically. Strict CLI `GOV_CONFIRMATIONS` overrides the profile default; legacy tally uses the profile default. Explorer links appear only on profiles with an explorer. `Deploy.s.sol` accepts only Anvil and Sepolia; `SeedDemo.s.sol` is local-only. The contracts are on Sepolia, but they are **not audited**.
+Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; both default to 31337. Sepolia requires an explicit `VITE_RPC_URL` / `GOV_RPC_URL` and the correct contract addresses. No public RPC endpoint is supplied automatically; the hosted site is built with a keyless public one. Strict CLI `GOV_CONFIRMATIONS` overrides the profile default; legacy tally uses the profile default. Explorer links appear only on profiles with an explorer. `Deploy.s.sol` accepts only Anvil and Sepolia; `SeedDemo.s.sol` is local-only. The contracts are on Sepolia, but they are **not audited**.
 
 ## Screenshots
 
-Proposal list on a phone, a tablet and a desktop, then a proposal open for voting. These run on local Anvil with sample data:
+Taken on the live site with real Sepolia data: the proposal list, then the verify page on a desktop and on an iPhone. The UI is in Vietnamese.
 
 <p>
-  <img src="docs/screenshots/list-phone.webp" alt="Proposal list on a phone" width="180">
-  <img src="docs/screenshots/list-tablet.webp" alt="Proposal list on a tablet" width="280">
-  <img src="docs/screenshots/list-desktop.webp" alt="Proposal list on a desktop" width="420">
+  <img src="docs/screenshots/sepolia-list-desktop.webp" alt="Proposal list with one Succeeded and one Defeated proposal" width="720">
 </p>
 <p>
-  <img src="docs/screenshots/detail-desktop.webp" alt="Proposal detail with vote totals, quorum and vote buttons" width="640">
+  <img src="docs/screenshots/sepolia-verify-desktop.webp" alt="Verify page showing VERIFIED and matching vote totals" width="520">
+  <img src="docs/screenshots/sepolia-verify-phone.webp" alt="Verify page on an iPhone" width="190">
 </p>
 
 Every color comes from CSS variables in [theme.css](frontend/src/styles/theme.css). [themeContrast.test.ts](frontend/tests/themeContrast.test.ts) fails if a text and background pair in that theme drops below the WCAG AA contrast ratio of 4.5:1.
@@ -174,9 +184,9 @@ Sepolia requires `TOKEN_RECIPIENT` to equal the actual broadcaster, which receiv
 | Foundry invariant | 256 runs, depth 50: tallies, one vote per voter, tally frozen after deadline | part of 53 |
 | **`forge test` total** | 5 suites: 53 existing tests + 1 script test (11 guard/distribution scenarios) | **54 passed** |
 | Mutation (CLI) | Removing the log de-duplication step in `aggregateVotes` is caught by the CLI tests | detected |
-| Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic | **173 passed** (12 files) |
+| Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic | **233 passed** (16 files) |
 | Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows | **37 passed** |
-| Playwright (browser) | validation 34, reliability 12, final UI 3, original E2E 12 + hardening 3 | **64 passed** |
+| Playwright (browser) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
 Known coverage limit: the invariant suite does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md).
 
@@ -187,7 +197,7 @@ From [docs/threat-model.md](docs/threat-model.md) and the project progress notes
 - **The snapshot does not stop buying or borrowing GOV before the snapshot.** Tokens held and delegated by the end of `snapshotBlock` count in full.
 - **Sybil and concentration.** This is token-weighted voting, not one-person-one-vote. `hasVoted` blocks per address, not per person.
 - **The verify CLI trusts its RPC.** It detects inconsistencies between logs and storage, but an RPC that is wrong in a consistent way can still mislead it.
-- **Not tested with a real wallet.** Browser tests use an injected fake wallet; real MetaMask flows are unverified.
+- **Real wallet coverage is manual.** Browser tests use an injected fake wallet. Real MetaMask was checked by hand on desktop only; MetaMask mobile and a below-quorum round on Sepolia were not. See [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md).
 - **npm audit:** 0 frontend advisories after upgrading to wagmi 3.7.9 / connectors 8.2.2 (previously 27: 16 high, 11 moderate). Only `injected()` is instantiated; no WalletConnect added. A clean dependency audit does not replace contract security review or real MetaMask QA.
 - No owner, no roles, no setters, no mint after deploy. Changing a rule means deploying a new contract.
 
@@ -206,16 +216,22 @@ From [docs/threat-model.md](docs/threat-model.md) and the project progress notes
 
 Documents (mostly in Vietnamese):
 
-- Specification: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf)
+- Specification: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf) (v1.1 is the design document version, not the product version)
+- Sepolia acceptance with MetaMask: [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md)
 - Threat model: [docs/threat-model.md](docs/threat-model.md)
 - Architecture decisions: [docs/adr.md](docs/adr.md)
 - Phase reports: [Phase 1 demo](docs/phase1-demo-report.md), [Phase 2A invariants](docs/phase2a-invariant-report.md), [Phase 2B verify](docs/phase2b-verify-report.md), [Phase 3 frontend](docs/phase3-frontend-report.md)
 - Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
 
-## Roadmap (not done yet)
+## Roadmap
 
-- Delegation and a full voting lifecycle on Sepolia
-- Public hosting of the frontend
+Ideas for later versions, none of them started:
+
+- English UI
+- Independent security review
+- Timelock and on-chain execution, which would need new contracts (2.0.0)
+
+How version numbers go up is described in the [changelog](CHANGELOG.md).
 
 ## Author and license
 

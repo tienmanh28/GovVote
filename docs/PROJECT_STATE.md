@@ -3,20 +3,22 @@
 > Quy tắc làm việc: `AGENTS.md`. Nhật ký chi tiết từng bước: `docs/PROGRESS.md` (dài, các mục số 1–6 ở cuối đã cũ từ 14/11).
 > File này chỉ giữ Snapshot ngắn và Timeline. Test và git là sự thật; nếu lệch, tin git/CI rồi sửa file này.
 
-## Snapshot (đo ngày 23/12/2026, tối đa 40 dòng)
+## Snapshot (đo ngày 24/12/2026, tối đa 40 dòng)
 
-- main = `c12de67` (merge PR #17) khi mở PR tinh chỉnh giao diện điện thoại. PR #1 tới #17 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- **Phiên bản sản phẩm: 1.0.0**, đặt trong `frontend/package.json` và `scripts/verify/package.json`; quy tắc nâng số ở `CHANGELOG.md`. "v1.1" là phiên bản bản thiết kế.
+- main = `592fa05` (merge PR #18) khi mở PR phát hành v1.0.0. PR #1 tới #18 đã merge. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 54, Vitest 233 (gồm 48 test tương phản của theme), CLI 37, Playwright 87 (54 + 12 + 3 + 18).
+- Số test chuẩn: Forge 54, Vitest 233 (gồm 48 test tương phản của theme), CLI 37, Playwright 89 (53 + 12 + 3 + 21).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime. `src/` đóng băng, không được đổi.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
   - Đã phân phối đủ 1.000.000 GOV cho 4 ví demo; deployer `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E` còn 0 GOV.
   - `check-state.sh distribution` ĐẠT. `post-deploy` giờ báo lỗi là bình thường vì đã phân phối.
-  - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 và #2 đã tạo và bỏ phiếu xong, chờ hết hạn. CHƯA audit.
+  - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 Defeated và #2 Succeeded, cả hai VERIFIED. CHƯA audit.
 - Deploy lên mạng đã có Glamsterdam bằng Foundry 1.7.1 phải thêm `--skip-simulation`, nếu không sẽ hết gas.
 - Giao diện: design system tím đêm trong `frontend/src/styles/theme.css`. Đổi màu chỉ sửa file này, không viết màu trực tiếp trong component.
-- Cloudflare Pages: https://govvote.pages.dev, tự deploy khi main đổi. MetaMask thật (F1): đang chạy, chưa ghi kết quả.
+- Cloudflare Pages: https://govvote.pages.dev, tự deploy khi main đổi. MetaMask thật (F1): đã chạy trên máy tính, kết quả và các ca chưa kiểm ở [acceptance-sepolia.md](acceptance-sepolia.md).
+- Trang Verify tự chạy khi mở (`VerifyProposal.tsx`); đổi confirmations thì chờ người dùng bấm.
 - F1 phát hiện: mỗi block mới, trang bị thay bằng spinner nên giật. Đã sửa bằng `frontend/src/lib/heldSnapshot.ts`:
   trang chỉ vẽ ảnh chụp trọn vẹn của một block và giữ nó tới khi block mới đọc xong. Test: `frontend/validation/p3-fix-05-block-refresh.spec.ts`.
 - `docs/phase3-screenshots/` là bằng chứng Phase 3 có hash trong `phase3-final-manifest.json`. Bộ e2e ghi đè thư mục này: chạy xong phải `git restore docs/phase3-screenshots`. Ảnh cho README ở `docs/screenshots/`.
@@ -30,9 +32,8 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp 6 invariant thành 1 kết quả 
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `feat/mobile-polish`; Cloudflare tự deploy lại.
-2. F1: đợi proposal #1 và #2 hết hạn (24/12/2026), đối chiếu ở trang Verify rồi ghi kết quả (`docs/acceptance-metamask.md`).
-3. README và CV cuối.
+1. Owner review và merge PR `release/v1.0.0`, rồi gắn tag `v1.0.0` và tạo GitHub Release từ `docs/releases/v1.0.0.md`.
+2. Theo dõi yêu cầu gỡ cảnh báo của MetaMask (link trong acceptance-sepolia.md).
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
 
@@ -78,4 +79,8 @@ Ký/gửi giao dịch, deploy, push, merge, đổi ruleset: luôn hỏi lại Ow
 | 2026-12-23 | PR #13 merged: vite 8.3.8 và viem 2.58.10, npm audit về 0                                                         | merge `73cc7ff`                       |
 | 2026-12-23 | PR #14 merged: bằng chứng deploy Sepolia và sự cố hết gas                                                         | merge `fd9f526`                       |
 | 2026-12-23 | Giao diện tím đêm bằng design system, thêm test tương phản, dọn tài liệu                                          | PR #15, merge `093006f`               |
-| 2026-12-23 | Frontend sẵn sàng cho Sepolia: polling 6 giây, favicon, nhãn trạng thái gọn trên máy tính bảng                    | nhánh `feat/sepolia-frontend`, xem PR |
+| 2026-12-23 | Frontend sẵn sàng cho Sepolia: polling 6 giây, favicon, nhãn trạng thái gọn trên máy tính bảng                    | PR #16, merge `2fe3caf`               |
+| 2026-12-23 | Hosting Cloudflare Pages; delegate, tạo và bỏ phiếu hai proposal bằng MetaMask thật                               | `docs/acceptance-sepolia.md`          |
+| 2026-12-23 | PR #17 merged: hết giật trang khi có block mới                                                                    | merge `c12de67`                       |
+| 2026-12-23 | PR #18 merged: gọn giao diện điện thoại và trang xác minh                                                         | merge `592fa05`                       |
+| 2026-12-24 | Hai proposal hết hạn: #1 Defeated, #2 Succeeded; chuẩn bị v1.0.0                                                  | nhánh `release/v1.0.0`, xem PR        |

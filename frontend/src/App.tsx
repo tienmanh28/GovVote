@@ -5,6 +5,7 @@ import { requireChainProfile } from "../../shared/chains.ts";
 import { useEffect, useState } from "react";
 import { ConfigGuard } from "./components/ConfigGuard.tsx";
 import { ConnectBar } from "./components/ConnectBar.tsx";
+import { version } from "../package.json";
 import { useWallet, useAppConfig } from "./appContext.ts";
 import { sessionKey } from "./lib/session.ts";
 import { BlockGuard } from "./components/BlockGuard.tsx";
@@ -107,8 +108,8 @@ export function App() {
         )}
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-muted">
-        GovVote v1.1 · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp, không tự
-        thực thi kết quả.
+        GovVote v{version} · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp,
+        không tự thực thi kết quả.
       </footer>
     </div>
   );

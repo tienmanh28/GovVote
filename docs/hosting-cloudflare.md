@@ -1,6 +1,18 @@
-# Chuẩn bị Cloudflare Pages — CHƯA deploy
+# Cloudflare Pages
 
-PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, kết nối tài khoản, gọi API Cloudflare hoặc deploy. Dashboard, domain, chứng chỉ TLS và MetaMask thật **chưa xác minh**; chỉ Owner thực hiện E2/F1 sau duyệt. Contract đã có trên Sepolia từ 23/12/2026; địa chỉ và kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md). Frontend vẫn **chưa** hosting.
+**Trạng thái: đang chạy tại <https://govvote.pages.dev> từ 23/12/2026.** Gói miễn phí, tự build lại mỗi khi `main` đổi. Owner tự tạo project theo bảng cấu hình bên dưới, gồm bốn biến môi trường (không đặt fallback).
+
+Đã kiểm trên web thật ngày 23/12/2026:
+
+- `curl` thấy HTTP/2 200 và đủ các header: CSP với `connect-src` chỉ có site và đúng một RPC, `nosniff`, `no-referrer`, `Permissions-Policy`.
+- Đọc dữ liệu qua RPC công khai chạy được trong trình duyệt trên máy tính và iPhone.
+- MetaMask thật: xem [acceptance-sepolia.md](acceptance-sepolia.md).
+
+Phần còn lại của tài liệu được viết lúc chuẩn bị, trước khi deploy. Những chỗ ghi "chưa xác minh" là trạng thái lúc đó.
+
+## Ghi chép lúc chuẩn bị
+
+PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, kết nối tài khoản, gọi API Cloudflare hoặc deploy. Dashboard, domain, chứng chỉ TLS và MetaMask thật **chưa xác minh**; chỉ Owner thực hiện E2/F1 sau duyệt. Contract đã có trên Sepolia từ 23/12/2026; địa chỉ và kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md).
 
 ## Cấu hình build lấy từ repo
 
@@ -25,7 +37,7 @@ Biến build cho site thật. Mọi giá trị đều công khai, không điền
 | `VITE_GOV_TOKEN` | `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156` |
 | `VITE_GOV_VOTE` | `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636` |
 
-VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Trên Sepolia, web hỏi block mới mỗi 6 giây (Anvil: 1 giây) để không quá tải RPC miễn phí. Thử ngày 23/12/2026 trên Anvil giả lập chain 11155111 có Multicall3 (contract gộp nhiều lệnh đọc): trang danh sách gọi khoảng 40 request mỗi phút, và trang Verify cho kết quả VERIFIED. RPC công khai thật trong trình duyệt **chưa xác minh**.
+VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Trên Sepolia, web hỏi block mới mỗi 6 giây (Anvil: 1 giây) để không quá tải RPC miễn phí. Thử ngày 23/12/2026 trên Anvil giả lập chain 11155111 có Multicall3 (contract gộp nhiều lệnh đọc): trang danh sách gọi khoảng 40 request mỗi phút, và trang Verify cho kết quả VERIFIED.
 
 ## Các bước dashboard Owner tự làm sau này
 
