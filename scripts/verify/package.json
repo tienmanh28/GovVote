@@ -1,6 +1,6 @@
 {
   "name": "govvote-verify",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Đối chiếu event VoteCast với storage của GovVote. Chỉ đọc chain qua RPC, không cần ví.",
   "type": "module",

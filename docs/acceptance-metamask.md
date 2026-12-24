@@ -1,6 +1,6 @@
 # F1 — nghiệm thu bằng MetaMask thật
 
-**Trạng thái: CHƯA CHẠY.** Owner Lê Tiến Mạnh điền kết quả; browser CI dùng mock EIP-1193 không thay thế F1. Chạy local Anvil trước; chỉ chạy Sepolia sau D2 (deploy do Owner duyệt), dùng deployment/config đã đối chiếu theo [runbook](sepolia-runbook.md). D3 source verification trên Etherscan là bước riêng, không được suy ra từ VERIFIED của app.
+**Trạng thái: đã chạy trên Sepolia ngày 23–24/12/2026, kết quả ở [acceptance-sepolia.md](acceptance-sepolia.md)**, gồm cả các ca chưa kiểm. File này là mẫu checklist để dùng lại, nên các ô vẫn để trống. Owner Lê Tiến Mạnh điền kết quả; browser CI dùng mock EIP-1193 không thay thế F1. Chạy local Anvil trước; chỉ chạy Sepolia sau D2 (deploy do Owner duyệt), dùng deployment/config đã đối chiếu theo [runbook](sepolia-runbook.md). D3 source verification trên Etherscan là bước riêng, không được suy ra từ VERIFIED của app.
 
 ## Chuẩn bị và cách ghi bằng chứng
 

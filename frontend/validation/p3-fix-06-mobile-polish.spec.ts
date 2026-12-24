@@ -40,19 +40,3 @@ test("Ví của tôi khi chưa kết nối: không báo đang tải vô hạn", 
   await expect(page.getByText("Kết nối ví để xem số dư", { exact: false })).toBeVisible();
   await expect(page.locator("main")).not.toContainText("Đang tải");
 });
-
-test("trang xác minh: chưa chạy thì không bày ô trống, vào được từ trang chi tiết", async ({
-  page,
-}) => {
-  await mockChain(page, 200n, { wallet: false });
-  await page.goto("/#/proposal/1");
-  await page.getByRole("link", { name: "Xác minh kết quả" }).click();
-  await expect(page.getByTestId("verify-verdict")).toContainText("Chưa chạy");
-  await expect(page.getByTestId("verification-page")).not.toContainText("Chưa có dữ liệu");
-  const verify = page.getByRole("button", { name: "Verify", exact: true });
-  const box = (await verify.boundingBox())!;
-  const top = await page
-    .getByTestId("verification-page")
-    .evaluate((el) => el.getBoundingClientRect().top);
-  expect(box.y - top).toBeLessThan(page.viewportSize()!.height); // Nút nằm trong một màn hình kể từ tiêu đề.
-});

@@ -13,7 +13,6 @@ test("P4-B2: UI và strict CLI VERIFIED trên Anvil thật, state pin hash H", a
     if (["eth_call", "eth_getCode"].includes(body.method ?? "")) reads.push(body.params ?? []);
   });
   await page.goto("/#/verify/1");
-  await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(verdict(page)).toHaveAttribute("data-status", "VERIFIED");
   const pinned = reads.filter((params) => typeof params[1] === "object");
   expect(pinned).toHaveLength(11);
@@ -63,7 +62,6 @@ test("P4-B2: RPC không hỗ trợ EIP-1898 => UI INCOMPLETE, không fallback s�
     },
   );
   await page.goto("/#/verify/1");
-  await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(verdict(page)).toHaveAttribute("data-status", "INCOMPLETE");
   await expect(verdict(page)).toContainText("EIP-1898");
   expect(refused).toBe(1);
@@ -86,7 +84,6 @@ test("P4-B2: body RPC vượt 5 MiB => UI INCOMPLETE/RESOURCE_LIMIT", async ({ p
     },
   );
   await page.goto("/#/verify/1");
-  await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(verdict(page)).toHaveAttribute("data-status", "INCOMPLETE");
   await expect(verdict(page)).toContainText("RESOURCE_LIMIT");
 });

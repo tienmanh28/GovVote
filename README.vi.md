@@ -1,6 +1,8 @@
 # GovVote
 
-[English](README.md)
+[English](README.md) | **[Dùng thử](https://govvote.pages.dev)** | [Nhật ký phiên bản](CHANGELOG.md)
+
+[![CI](https://github.com/tienmanh28/GovVote/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tienmanh28/GovVote/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/tienmanh28/GovVote)](https://github.com/tienmanh28/GovVote/releases)
 
 GovVote là một dApp (ứng dụng phi tập trung) bỏ phiếu DAO on-chain (trên chuỗi) cho các chain EVM. Bỏ phiếu theo kiểu token-weighted (trọng số theo lượng token), và voting power (quyền biểu quyết) được đọc từ snapshot (ảnh chụp trạng thái) theo số block (OpenZeppelin `ERC20Votes`). Không có owner (chủ sở hữu có đặc quyền), không có execute (thực thi proposal), và mọi tham số cấu hình đều `immutable` (không đổi được) sau khi deploy.
 
@@ -11,12 +13,21 @@ GovVote là một dApp (ứng dụng phi tập trung) bỏ phiếu DAO on-chain 
 - GovToken: [`0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`](https://sepolia.etherscan.io/address/0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156#code)
 - GovVote: [`0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`](https://sepolia.etherscan.io/address/0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636#code)
 
-Trên Sepolia chưa ai delegate (ủy quyền phiếu) và chưa có proposal nào. Giao dịch, gas và sự cố hết gas được ghi ở [docs/sepolia-deployment.md](docs/sepolia-deployment.md).
+Web: **<https://govvote.pages.dev>**. Xem và xác minh kết quả không cần ví.
+
+Hai vòng bỏ phiếu trọn vẹn đã chạy ở đó bằng MetaMask thật, ngày 23–24/12/2026, với bốn ví demo của tác giả:
+
+| Proposal | For | Against | Tham gia / quorum | Kết quả | Tự kiểm tra |
+|---|---:|---:|---:|---|---|
+| #1 | 200.000 | 650.000 | 850.000 / 100.000 | **Defeated**: đủ quorum nhưng phản đối nhiều hơn | [Verify #1](https://govvote.pages.dev/#/verify/1) |
+| #2 | 600.000 | 250.000 | 850.000 / 100.000 | **Succeeded** | [Verify #2](https://govvote.pages.dev/#/verify/2) |
+
+Trang verify đếm lại từng phiếu từ event (nhật ký on-chain) rồi so tổng với storage của contract. Mọi giao dịch được liệt kê ở [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md); quá trình deploy, gas và sự cố hết gas ở [docs/sepolia-deployment.md](docs/sepolia-deployment.md).
 
 ## Trạng thái
 
-- Profile hỗ trợ **Anvil (31337)** và **Sepolia (11155111)**. Test tự động dùng Anvil cục bộ cô lập; profile Sepolia của frontend và CLI vẫn chỉ được kiểm bằng fixture (dữ liệu giả).
-- **Contract chỉ deploy trên Sepolia.** Chưa có trên mainnet hay mạng nào khác. Frontend chưa hosting.
+- Profile hỗ trợ **Anvil (31337)** và **Sepolia (11155111)**. Test tự động dùng Anvil cục bộ cô lập; Sepolia được kiểm tay bằng MetaMask thật và bằng CLI verify.
+- **Contract chỉ deploy trên Sepolia.** Chưa có trên mainnet hay mạng nào khác. Frontend chạy trên Cloudflare Pages.
 - **Chưa có audit (kiểm toán bảo mật) độc lập.** Đây là dự án học tập; token GOV không có giá trị tiền thật.
 
 ## Chain được hỗ trợ
@@ -30,19 +41,18 @@ CLI và frontend dùng chung [shared/chains.ts](shared/chains.ts). Mainnet (1) v
 
 64 là chính sách khoảng lùi thận trọng hơn trên public testnet, không bảo đảm finality (tính cuối cùng). Verify Sepolia có thể trễ khoảng 13 phút (64 × 12 giây = 768 giây, chỉ ước tính). Hai nhãn chỉ mô tả việc đối chiếu bytecode, token liên kết và event/storage qua RPC; không chứng nhận nguồn gốc, audit hoặc source verification trên Etherscan. Xem [threat model](docs/threat-model.md).
 
-Chọn `VITE_CHAIN_ID` cho frontend, `GOV_CHAIN_ID` cho cả hai chế độ CLI; mặc định đều là 31337. Sepolia bắt buộc có `VITE_RPC_URL` / `GOV_RPC_URL` tường minh và địa chỉ contract đúng; không tự chọn endpoint RPC công khai. Strict CLI cho phép `GOV_CONFIRMATIONS` ghi đè mặc định; legacy tally dùng mặc định của profile. Link explorer chỉ hiện khi profile có explorer. `Deploy.s.sol` chỉ nhận Anvil và Sepolia; `SeedDemo.s.sol` chỉ chạy local. Contract đã có trên Sepolia nhưng **CHƯA audit**.
+Chọn `VITE_CHAIN_ID` cho frontend, `GOV_CHAIN_ID` cho cả hai chế độ CLI; mặc định đều là 31337. Sepolia bắt buộc có `VITE_RPC_URL` / `GOV_RPC_URL` tường minh và địa chỉ contract đúng; không tự chọn endpoint RPC công khai; bản web đang chạy được build với một RPC công khai không cần khóa. Strict CLI cho phép `GOV_CONFIRMATIONS` ghi đè mặc định; legacy tally dùng mặc định của profile. Link explorer chỉ hiện khi profile có explorer. `Deploy.s.sol` chỉ nhận Anvil và Sepolia; `SeedDemo.s.sol` chỉ chạy local. Contract đã có trên Sepolia nhưng **CHƯA audit**.
 
 ## Ảnh màn hình
 
-Danh sách proposal (đề xuất) trên điện thoại, máy tính bảng và máy tính, rồi một proposal đang mở bỏ phiếu. Ảnh chạy trên Anvil cục bộ với dữ liệu mẫu:
+Chụp trên web đang chạy với dữ liệu Sepolia thật: danh sách proposal (đề xuất), rồi trang verify trên máy tính và trên iPhone.
 
 <p>
-  <img src="docs/screenshots/list-phone.webp" alt="Danh sách proposal trên điện thoại" width="180">
-  <img src="docs/screenshots/list-tablet.webp" alt="Danh sách proposal trên máy tính bảng" width="280">
-  <img src="docs/screenshots/list-desktop.webp" alt="Danh sách proposal trên máy tính" width="420">
+  <img src="docs/screenshots/sepolia-list-desktop.webp" alt="Danh sách proposal, một cái Succeeded và một cái Defeated" width="720">
 </p>
 <p>
-  <img src="docs/screenshots/detail-desktop.webp" alt="Chi tiết proposal với số phiếu, quorum và nút bỏ phiếu" width="640">
+  <img src="docs/screenshots/sepolia-verify-desktop.webp" alt="Trang verify hiện VERIFIED và số phiếu khớp nhau" width="520">
+  <img src="docs/screenshots/sepolia-verify-phone.webp" alt="Trang verify trên iPhone" width="190">
 </p>
 
 Mọi màu lấy từ biến CSS trong [theme.css](frontend/src/styles/theme.css). [themeContrast.test.ts](frontend/tests/themeContrast.test.ts) sẽ báo lỗi nếu một cặp chữ và nền trong theme có độ tương phản dưới 4,5:1, mức AA của WCAG (tiêu chuẩn dễ đọc cho web).
@@ -174,9 +184,9 @@ Sepolia bắt buộc `TOKEN_RECIPIENT` là broadcaster thực, nhận toàn bộ
 | Foundry invariant (bất biến) | 256 runs, depth 50: tally, mỗi voter một phiếu, tally đóng băng sau deadline | nằm trong 53 |
 | **Tổng `forge test`** | 5 suite: 53 test cũ + 1 test script (11 tình huống guard/phân phối) | **54 passed** |
 | Mutation (CLI, cố ý làm hỏng code) | Bỏ bước khử log trùng trong `aggregateVotes` thì test CLI phát hiện | phát hiện được |
-| Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session | **173 passed** (12 file) |
+| Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session | **233 passed** (16 file) |
 | Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block | **37 passed** |
-| Playwright (trình duyệt) | validation 34, reliability 12, final UI 3, E2E gốc 12 + hardening 3 | **64 passed** |
+| Playwright (trình duyệt) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
 Giới hạn độ phủ đã biết: bộ invariant không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md).
 
@@ -187,7 +197,7 @@ Lấy từ [docs/threat-model.md](docs/threat-model.md) và ghi chép tiến đ�
 - **Snapshot không chặn việc mua hoặc vay GOV trước snapshot.** Token được giữ và delegate trước khi `snapshotBlock` kết thúc vẫn được tính đủ.
 - **Sybil (một người dùng nhiều danh tính) và tập trung token.** Đây là token-weighted voting, không phải mỗi người một phiếu. `hasVoted` chặn theo địa chỉ, không theo người thật.
 - **CLI verify tin RPC.** Nó phát hiện chỗ không nhất quán giữa log và storage, nhưng một RPC sai một cách nhất quán vẫn có thể đánh lừa nó.
-- **Chưa test với ví thật.** Test trình duyệt dùng ví giả được nhúng vào trang; luồng MetaMask thật chưa xác minh.
+- **Ví thật mới được kiểm bằng tay.** Test trình duyệt dùng ví giả được nhúng vào trang. MetaMask thật mới kiểm trên máy tính; chưa thử MetaMask trên điện thoại và ca thiếu quorum trên Sepolia. Xem [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md).
 - **npm audit:** frontend 0 advisory sau khi nâng wagmi 3.7.9 / connectors 8.2.2 (trước: 27, gồm 16 high và 11 moderate). Chỉ khởi tạo `injected()`; không thêm WalletConnect. Audit 0 không thay thế audit bảo mật contract hoặc QA MetaMask thật.
 - Không owner, không role, không setter, không mint sau deploy. Muốn đổi quy tắc thì phải deploy contract mới.
 
@@ -206,16 +216,22 @@ Lấy từ [docs/threat-model.md](docs/threat-model.md) và ghi chép tiến đ�
 
 Tài liệu (phần lớn bằng tiếng Việt):
 
-- Đặc tả: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf)
+- Đặc tả: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf) (v1.1 là phiên bản bản thiết kế, không phải phiên bản sản phẩm)
+- Nghiệm thu Sepolia bằng MetaMask: [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md)
 - Threat model (mô hình mối đe dọa): [docs/threat-model.md](docs/threat-model.md)
 - ADR (ghi chép quyết định kiến trúc): [docs/adr.md](docs/adr.md)
 - Báo cáo các phase: [Phase 1 demo](docs/phase1-demo-report.md), [Phase 2A invariant](docs/phase2a-invariant-report.md), [Phase 2B verify](docs/phase2b-verify-report.md), [Phase 3 frontend](docs/phase3-frontend-report.md)
 - Nhật ký tiến độ: [docs/PROGRESS.md](docs/PROGRESS.md)
 
-## Roadmap (chưa làm)
+## Roadmap
 
-- Delegate và chạy trọn vòng đời bỏ phiếu trên Sepolia
-- Hosting công khai cho frontend
+Ý tưởng cho các phiên bản sau, chưa bắt đầu cái nào:
+
+- Giao diện tiếng Anh
+- Review bảo mật độc lập
+- Timelock (khóa chờ) và thực thi on-chain, cần contract mới (2.0.0)
+
+Cách nâng số phiên bản ghi ở [CHANGELOG](CHANGELOG.md).
 
 ## Tác giả và giấy phép
 

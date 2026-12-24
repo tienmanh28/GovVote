@@ -232,7 +232,6 @@ test("verification fallback đọc lại context và evidence từ đầu ở ng
   const c = await setup(page);
   c.failLogsPrimary = true;
   await page.goto("/#/verify/1");
-  await page.getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.getByTestId("verify-verdict")).toHaveAttribute("data-status", "VERIFIED");
   await expect(page.getByTestId("verification-page")).toContainText("http://fallback.invalid:8545");
   const calls = c.calls.filter((x) => x.source === "fallback.invalid");

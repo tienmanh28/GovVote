@@ -1,8 +1,8 @@
 {
   "name": "govvote-frontend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Frontend GovVote v1.1 (Phase 3): React + wagmi v2 + viem, chỉ chạy trên Anvil local.",
+  "description": "Frontend GovVote: React, wagmi v3 và viem. Chạy với Anvil hoặc Sepolia.",
   "type": "module",
   "engines": {
     "node": ">=24"

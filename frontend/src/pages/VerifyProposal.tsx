@@ -1,7 +1,7 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
 import { requireChainProfile, DEFAULT_CHAIN_PROFILE } from "../../../shared/chains.ts";
 // Verification không cần ví; không có thao tác ký hoặc gửi giao dịch.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAppConfig } from "../appContext.ts";
 import { Button, Card, Notice, Stat, ExplorerValue } from "../components/ui.tsx";
 import { formatGov, stateLabel } from "../lib/format.ts";
@@ -12,6 +12,11 @@ export function VerifyProposal({ id }: { id: bigint }) {
   const profile = requireChainProfile(cfg.chainId);
   const [confirmations, setConfirmations] = useState(String(profile.confirmations));
   const { result, progress, run } = useVoteVerification(id, confirmations);
+  // Mở trang là xác minh ngay với số confirmations mặc định: chỉ đọc chain, không cần ví, không tốn gas.
+  // Sau khi người dùng đổi confirmations thì chờ họ bấm Verify, để không gửi lệnh đọc theo từng phím gõ.
+  const start = useRef(run);
+  start.current = run;
+  useEffect(() => void start.current(), [id]);
   const status = result?.status ?? "IDLE",
     context = result?.context,
     evidence = result?.evidence,
@@ -47,7 +52,9 @@ export function VerifyProposal({ id }: { id: bigint }) {
       </Notice>
       <Card>
         <div className="flex flex-wrap gap-3">
-          <Button onClick={() => void run()}>{status === "RUNNING" ? "Chạy lại" : "Verify"}</Button>
+          <Button onClick={() => void run()}>
+            {status === "IDLE" ? "Verify" : status === "RUNNING" ? "Chạy lại" : "Xác minh lại"}
+          </Button>
           {result && !["IDLE", "RUNNING", "VERIFIED"].includes(status) && (
             <Button variant="secondary" onClick={() => void run()}>
               Retry — Thử lại
@@ -85,9 +92,9 @@ export function VerifyProposal({ id }: { id: bigint }) {
                 ? "success"
                 : "info"
           }
-          title={status === "IDLE" ? "Chưa chạy" : status}
+          title={status === "IDLE" ? "Chưa chạy" : status === "RUNNING" ? "Đang xác minh…" : status}
         >
-          {result?.message ?? "Bấm Verify để bắt đầu đọc bằng chứng."}
+          {result?.message ?? "Bấm Verify để đọc bằng chứng với số confirmations mới."}
           {result?.reason && <p>Mã lý do: {result.reason}</p>}
         </Notice>
       </div>

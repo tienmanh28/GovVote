@@ -80,6 +80,7 @@ Bổ sung (Mạnh đã yêu cầu trong các phase trước):
 - wagmi đã nâng lên v3 (PR #6 đã merge); không nâng thêm bản lớn của wagmi/viem khi Mạnh chưa quyết định.
 - Constructor GovVote còn kiểm `votingDelayBlocks + votingPeriodBlocks <= uint48.max` (quyết định trong quá trình review Phase 1, xem `docs/adr.md` ADR 2).
 - Không sửa file ngoài phạm vi Mạnh giao cho từng bước.
+- Phiên bản: SemVer cho cả repo, luật ở đầu `CHANGELOG.md`, giống LiqSentry. Thay đổi mới ghi vào `Unreleased`. Khi Mạnh bảo ra bản mới: chuyển mục đó xuống dưới số mới, đổi `version` ở hai `package.json` (`frontend`, `scripts/verify`) và lock, thêm `docs/releases/vX.Y.Z.md`. Chỉ Mạnh tạo tag và GitHub Release; không sửa bản đã phát hành.
 - Commit chỉ khi Mạnh yêu cầu rõ (kể cả qua prompt giao việc): stage đúng từng file (không `git add -A` hay `git add .`), ghi message vào file rồi `git commit -F`, không `--amend`, không `--no-verify`. Push chỉ khi Mạnh yêu cầu rõ, push thường, không `--force`. Message kết thúc bằng trailer đồng tác giả chuẩn của công cụ đang chạy (Claude Code hoặc Codex); không tự đặt tên model hay email khác.
 - Chỉ merge PR khi Mạnh ủy quyền rõ cho đúng PR đó; không đổi ruleset hay cài đặt repo; không xóa nhánh của người khác.
 - Mọi lệnh `forge script` cho Deploy/SeedDemo phải kèm `EXPECTED_CHAIN_ID` đúng với mạng định chạy.
