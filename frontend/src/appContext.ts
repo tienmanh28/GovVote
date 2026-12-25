@@ -11,6 +11,13 @@ export function useAppConfig(): AppConfig {
   return cfg;
 }
 
+/** Địa chỉ Governor và Timelock; chỉ gọi trong các trang v2, nơi App đã kiểm là có cấu hình. */
+export function useV2Config(): NonNullable<AppConfig["v2"]> {
+  const { v2 } = useAppConfig();
+  if (!v2) throw new Error("Chưa cấu hình v2");
+  return v2;
+}
+
 /** Trạng thái ví gộp lại: đã kết nối chưa, có đúng chain không. */
 export function useWallet() {
   const cfg = useAppConfig();

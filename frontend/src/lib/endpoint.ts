@@ -29,7 +29,11 @@ export async function probeEndpoint(
   }
   if (BigInt(String(await read("eth_chainId", []))) !== BigInt(cfg.chainId))
     throw new Error("RPC sai chain ID");
-  for (const address of [cfg.govVote, cfg.govToken])
+  for (const address of [
+    cfg.govVote,
+    cfg.govToken,
+    ...(cfg.v2 ? [cfg.v2.governor, cfg.v2.timelock] : []),
+  ])
     if (!/^0x(?:[0-9a-f]{2})+$/i.test(String(await read("eth_getCode", [address, "latest"]))))
       throw new Error("RPC không có bytecode contract");
   const raw = await read("eth_call", [

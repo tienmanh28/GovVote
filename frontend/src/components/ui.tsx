@@ -63,8 +63,16 @@ export function Notice({
   );
 }
 
-export function StateBadge({ state }: { state: number }) {
-  const s = STATE_LABELS[state];
+type StateLabel = { name: string; vi: string; tone: string };
+/** `labels` là bảng trạng thái của đúng phiên bản: v1 có 4 trạng thái, v2 có 8, số thứ tự khác nhau. */
+export function StateBadge({
+  state,
+  labels = STATE_LABELS,
+}: {
+  state: number;
+  labels?: readonly StateLabel[];
+}) {
+  const s = labels[state];
   if (!s) return <span className="rounded-full bg-line px-2 py-0.5 text-xs">?</span>;
   return (
     <span
