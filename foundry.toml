@@ -7,6 +7,8 @@ test = "test"        # test tách khỏi src (đặc tả 3.1)
 script = "script"    # Deploy.s.sol, SeedDemo.s.sol
 out = "out"          # artifact biên dịch (ABI, bytecode), bị .gitignore
 libs = ["lib"]       # thư viện khóa theo git submodule
+# Test chỉ được ghi trong cache/ (đã .gitignore): dùng cho scripts/ci/invariant-coverage.sh.
+fs_permissions = [{access = "read-write", path = "./cache"}]
 
 # Khóa đúng phiên bản compiler, không để Foundry tự chọn bản khác.
 solc_version = "0.8.28"

@@ -38,6 +38,9 @@ jobs:
         run: forge build --sizes
       - name: forge test (fuzz/invariant theo foundry.toml)
         run: forge test -vv
+      # Invariant xanh mà không đi tới Succeeded/Executed thì gần như không kiểm được gì, nên đo cả độ phủ.
+      - name: Độ phủ invariant v2 (Succeeded, Defeated, Executed)
+        run: ./scripts/ci/invariant-coverage.sh
       # Fuzz chạy song song: gas (μ, ~) phụ thuộc cả seed lẫn số luồng.
       # .gas-snapshot chỉ so sánh được khi cùng seed, số luồng, Foundry v1.7.1 và solc 0.8.28.
       # CHỈ snapshot ghim seed và luồng; bước forge test ở trên vẫn fuzz ngẫu nhiên.
