@@ -1,0 +1,32 @@
+// Worker chỉ đọc chain và phục vụ API. Không chứa khóa hay secret nào.
+// Các giá trị trong "vars" là công khai; Owner điền theo docs/indexer-runbook.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "govvote-indexer",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Cron mỗi 5 phút: 288 lượt/ngày, xa giới hạn 100.000 request/ngày của gói Free.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "govvote-indexer",
+      // Thay bằng ID mà `wrangler d1 create` in ra. Chạy local không cần ID thật.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "CHAIN_ID": "11155111",
+    "RPC_URL": "https://ethereum-sepolia-rpc.publicnode.com",
+    // Điền sau khi deploy v2. Còn để trống thì cron chỉ ghi lỗi CONFIG_INVALID, không đọc gì.
+    "GOVERNOR": "",
+    "TIMELOCK": "",
+    "START_BLOCK": "",
+    // Số block mỗi lần eth_getLogs; RPC từ chối thì tự thu nhỏ.
+    "LOG_RANGE": "2000",
+    // Domain web được phép gọi API (nhiều domain cách nhau bằng dấu phẩy).
+    "WEB_ORIGIN": "https://govvote.pages.dev"
+  }
+}
