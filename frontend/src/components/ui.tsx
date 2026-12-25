@@ -1,5 +1,6 @@
 // Thành phần giao diện dùng chung. Mọi nội dung đều render như văn bản (React tự escape),
 // không chèn HTML thô ở bất kỳ đâu.
+import { M } from "../i18n/index.ts";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { STATE_LABELS } from "../lib/format.ts";
 import { useAppConfig } from "../appContext.ts";
@@ -79,8 +80,14 @@ export function StateBadge({
       className={`inline-flex shrink-0 flex-wrap items-center justify-center gap-x-1 rounded-xl px-2.5 py-0.5 text-xs font-semibold lg:flex-nowrap ${s.tone}`}
       title={s.name}
     >
-      <span className="whitespace-nowrap">{s.vi}</span>{" "}
-      <span className="whitespace-nowrap">({s.name})</span>
+      <span className="whitespace-nowrap">{s.vi}</span>
+      {/* Tiếng Anh có nhãn trùng tên enum (ví dụ Executed): chỉ hiện một lần. */}
+      {s.vi !== s.name && (
+        <>
+          {" "}
+          <span className="whitespace-nowrap">({s.name})</span>
+        </>
+      )}
     </span>
   );
 }
@@ -118,14 +125,6 @@ export function Stat({
   );
 }
 
-const TX_TEXT: Record<TxState["status"], string> = {
-  IDLE: "",
-  AWAITING_SIGNATURE: "Đang chờ bạn ký giao dịch trong ví…",
-  PENDING: "Đã gửi, đang chờ giao dịch được đưa vào block…",
-  SUCCESS: "Giao dịch thành công.",
-  ERROR: "Giao dịch không thành công.",
-};
-
 // Link chỉ xuất hiện khi profile có explorer; React escape văn bản và URL do allowlist dựng.
 export function ExplorerValue({ kind, value }: { kind: "tx" | "address"; value: string }) {
   const profile = requireChainProfile(useAppConfig().chainId);
@@ -151,8 +150,12 @@ export function TxStatusView({ state }: { state: TxState }) {
   const hash = "hash" in state ? state.hash : undefined;
   return (
     <div data-testid="tx-status" data-status={state.status}>
-      <Notice tone={tone} title={`${TX_TEXT[state.status]} [${state.status}]`}>
-        {state.status === "ERROR" && <p data-testid="tx-error">{state.message}</p>}
+      <Notice tone={tone} title={`${M.tx[state.status]} [${state.status}]`}>
+        {state.status === "ERROR" && (
+          <p data-testid="tx-error">
+            {typeof state.message === "function" ? state.message() : state.message}
+          </p>
+        )}
         {hash && (
           <p className="mt-1 font-mono text-xs break-all">
             Tx hash:{" "}
@@ -166,6 +169,6 @@ export function TxStatusView({ state }: { state: TxState }) {
   );
 }
 
-export function Spinner({ label = "Đang tải…" }: { label?: string }) {
+export function Spinner({ label = M.common.loading }: { label?: string }) {
   return <p className="text-sm text-muted">{label}</p>;
 }

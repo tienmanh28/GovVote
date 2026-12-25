@@ -1,6 +1,7 @@
 // Đếm byte UTF-8 giống hệt cách GovVote đếm: `bytes(title).length` trong Solidity.
 // KHÔNG đếm ký tự: "ệ" là 1 ký tự nhưng 3 byte, emoji "👍" là 4 byte.
 // KHÔNG chuẩn hóa Unicode (NFC/NFD): chuỗi gửi lên contract chính là chuỗi đã đếm, nên số byte luôn khớp.
+import { M } from "../i18n/index.ts";
 
 const encoder = new TextEncoder();
 
@@ -31,13 +32,13 @@ export function checkProposalInput(
   const descriptionBytes = utf8ByteLength(description);
   const titleError =
     titleBytes === 0
-      ? "Tiêu đề không được để trống."
+      ? M.errors.emptyTitle
       : titleBytes > maxTitle
-        ? `Tiêu đề dài ${titleBytes} byte, tối đa ${maxTitle} byte UTF-8.`
+        ? M.create.titleTooLong(titleBytes, maxTitle)
         : null;
   const descriptionError =
     descriptionBytes > maxDescription
-      ? `Mô tả dài ${descriptionBytes} byte, tối đa ${maxDescription} byte UTF-8.`
+      ? M.create.descriptionTooLong(descriptionBytes, maxDescription)
       : null;
   return {
     titleBytes,

@@ -1,15 +1,12 @@
 // Phiếu ký bằng EIP-712 (chữ ký trên dữ liệu có cấu trúc, ví hiện rõ từng trường).
 // Người có quyền biểu quyết ký miễn phí; ví bất kỳ nộp hộ và trả gas bằng castVoteBySig.
 // Mã phiếu chỉ chứa dữ liệu sẽ công khai trên chain, không chứa khóa hay bí mật nào.
+import { M } from "../../i18n/index.ts";
 import { getAddress, isAddress, isHex, type Address, type Hex } from "viem";
 
 export const SUPPORT = { Against: 0, For: 1, Abstain: 2 } as const;
 export type Support = (typeof SUPPORT)[keyof typeof SUPPORT];
-export const SUPPORT_LABELS = [
-  "Against (Phản đối)",
-  "For (Đồng ý)",
-  "Abstain (Trắng, chỉ tính vào quorum)",
-] as const;
+export const supportLabel = (support: Support): string => M.ballot.support[support]!;
 
 export type SignedBallot = {
   chainId: number;

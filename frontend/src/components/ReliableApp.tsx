@@ -1,4 +1,6 @@
 // Đổi endpoint => provider/cache/transaction hooks cũ bị tháo, không trộn phiên đọc.
+import { translate } from "../i18n/shared.ts";
+import { M, useLang } from "../i18n/index.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,10 +30,12 @@ function Session({
         <AppConfigContext.Provider value={cfg}>
           {!!cfg.fallbackRpcUrls?.length && (
             <Notice>
-              RPC đang dùng ({cfg.rpcUrl === cfg.primaryRpcUrl ? "primary" : "fallback"}):{" "}
-              {rpcSource(cfg.rpcUrl)}. Nguồn verification được ghi riêng trong trang xác minh.{" "}
+              {M.rpc.using(
+                cfg.rpcUrl === cfg.primaryRpcUrl ? "primary" : "fallback",
+                translate(rpcSource(cfg.rpcUrl)),
+              )}{" "}
               <Button variant="secondary" onClick={recover}>
-                Thử lại RPC chính
+                {M.rpc.retryPrimary}
               </Button>
             </Notice>
           )}
@@ -42,6 +46,8 @@ function Session({
   );
 }
 export function ReliableApp({ config }: { config: AppConfig }) {
+  // Đổi ngôn ngữ thì render lại cả cây; key của Session không đổi nên ví và route giữ nguyên.
+  useLang();
   const probe = useMemo(() => createContinuityProbe(), [config]);
   const enabled = !!config.fallbackRpcUrls?.length;
   const [state, setState] = useState({
@@ -87,12 +93,11 @@ export function ReliableApp({ config }: { config: AppConfig }) {
     () => ({ ...config, rpcUrl: state.url, primaryRpcUrl: config.rpcUrl }),
     [config, state.url],
   );
-  if (state.phase === "switching") return <Spinner label="Đang kiểm tra/chuyển RPC…" />;
+  if (state.phase === "switching") return <Spinner label={M.rpc.switching} />;
   if (state.phase === "error")
     return (
       <Notice tone="error">
-        Không còn endpoint RPC khả dụng.{" "}
-        <Button onClick={() => void choose(0)}>Thử lại RPC chính</Button>
+        {M.rpc.none} <Button onClick={() => void choose(0)}>{M.rpc.retryPrimary}</Button>
       </Notice>
     );
   return (

@@ -1,5 +1,7 @@
 // Đọc và kiểm tra biến môi trường VITE_*, tạo chain tùy chỉnh và cấu hình wagmi.
 // Biến VITE_* nằm trong bundle gửi tới trình duyệt: chỉ chứa địa chỉ công khai, không bao giờ chứa key.
+import { M } from "./i18n/index.ts";
+import { translate } from "./i18n/shared.ts";
 import { createConfig, http, injected } from "wagmi";
 import { type Transport } from "viem";
 import { getAddress, isAddress, type Address, type Chain } from "viem";
@@ -35,7 +37,7 @@ export type AppConfig = {
 
 export type ParsedEnv = { ok: true; config: AppConfig } | { ok: false; errors: string[] };
 
-/** Hàm thuần: kiểm tra env, trả về danh sách lỗi đọc được bằng tiếng Việt thay vì để trang hiện dữ liệu rỗng. */
+/** Hàm thuần: kiểm tra env, trả về danh sách lỗi đọc được (theo ngôn ngữ đang chọn) thay vì để trang hiện dữ liệu rỗng. */
 export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
   const errors: string[] = [];
   const rpcUrl = env.VITE_RPC_URL?.trim() || "http://127.0.0.1:8545";
@@ -55,30 +57,26 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
         .filter(Boolean),
     ),
   ].filter((url) => url !== rpcUrl);
-  if (!validUrl(rpcUrl)) errors.push("VITE_RPC_URL phải là HTTP(S) URL công khai hợp lệ.");
+  if (!validUrl(rpcUrl)) errors.push(M.config.badRpcUrl);
   if (fallbackRpcUrls.length > 2 || fallbackRpcUrls.some((url) => !validUrl(url)))
-    errors.push(
-      "VITE_RPC_FALLBACK_URLS chỉ nhận tối đa hai HTTP(S) URL hợp lệ, không credentials.",
-    );
+    errors.push(M.config.badFallback);
   const requested = env.VITE_CHAIN_ID ?? SUPPORTED_CHAIN_ID;
   const profile = chainProfile(requested);
   const chainId = profile?.chainId ?? Number.NaN;
-  if (!profile) errors.push(`VITE_CHAIN_ID: ${chainError(requested)}`);
+  if (!profile) errors.push(`VITE_CHAIN_ID: ${translate(chainError(requested))}`);
   // Public testnet phải được cấp endpoint rõ ràng, không dùng endpoint mặc định của viem.
   if (profile && profile !== DEFAULT_CHAIN_PROFILE && !env.VITE_RPC_URL?.trim())
-    errors.push(
-      `VITE_RPC_URL bắt buộc khi dùng ${profile.displayName}; không tự chọn RPC công khai.`,
-    );
+    errors.push(M.config.rpcRequired(profile.displayName));
   const addr = (
     key: "VITE_GOV_VOTE" | "VITE_GOV_TOKEN" | "VITE_GOVERNOR" | "VITE_TIMELOCK",
   ): Address | null => {
     const v = env[key]?.trim();
     if (!v) {
-      errors.push(`Thiếu ${key} trong .env.local.`);
+      errors.push(M.config.missing(key));
       return null;
     }
     if (!isAddress(v, { strict: false })) {
-      errors.push(`${key} = ${v} không phải địa chỉ hợp lệ.`);
+      errors.push(M.config.badAddress(key, v));
       return null;
     }
     return getAddress(v);

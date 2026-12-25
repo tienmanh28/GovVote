@@ -1,4 +1,6 @@
 // Xác minh proposal v2 từ dữ liệu gốc trên chain. Không cần ví, không ký, không gửi giao dịch.
+import { M } from "../../i18n/index.ts";
+import { translate } from "../../i18n/shared.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_CHAIN_PROFILE, requireChainProfile } from "../../../../shared/chains.ts";
 import { useAppConfig, useV2Config } from "../../appContext.ts";
@@ -31,9 +33,9 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
   const { evidence, calculated, context } = result ?? {};
   const q = evidence?.quorum;
   const txs = [
-    ["Xếp lịch vào Timelock", evidence?.queuedTx],
-    ["Thực thi", evidence?.executedTx],
-    ["Hủy", evidence?.canceledTx],
+    [M.verifyV2.queued, evidence?.queuedTx],
+    [M.verifyV2.executed, evidence?.executedTx],
+    [M.verifyV2.canceled, evidence?.canceledTx],
   ] as const;
   return (
     <div className="space-y-4" data-testid="verification-page">
@@ -43,7 +45,7 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
       >
         ← Proposal #{id.toString()}
       </a>
-      <h1 className="text-xl font-bold sm:text-2xl">Xác minh proposal #{id.toString()}</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{M.verify.heading(id.toString())}</h1>
       <div data-testid="verify-verdict" data-status={status}>
         <Notice
           tone={
@@ -53,22 +55,18 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
                 ? "error"
                 : "info"
           }
-          title={status === "IDLE" ? "Chưa chạy" : running ? "Đang xác minh…" : status}
+          title={status === "IDLE" ? M.verify.notRun : running ? M.verify.running : status}
         >
-          {result?.message ?? "Bấm Xác minh để chạy với số confirmations mới."}
-          {result?.reason && <p>Mã lý do: {result.reason}</p>}
+          {result ? translate(result.message) : M.verifyV2.pressRun}
+          {result?.reason && <p>{M.verify.reasonCode(result.reason)}</p>}
         </Notice>
       </div>
       <Card>
-        <p className="text-sm">
-          Trang này tự đếm lại từng phiếu từ event trên blockchain, tính lại quorum và kết quả, rồi
-          so với số contract đang lưu. Proposal đã thực thi thì kiểm thêm: tiền đã chi có đúng thứ
-          được bỏ phiếu không.
-        </p>
+        <p className="text-sm">{M.verifyV2.intro}</p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="verify-confirmations" className="block text-sm">
-              Số block xác nhận (confirmations)
+              {M.verifyV2.confirmations}
             </label>
             <input
               id="verify-confirmations"
@@ -78,27 +76,27 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
               onChange={(e) => setConfirmations(e.target.value)}
             />
           </div>
-          <Button onClick={() => void run()}>{result ? "Xác minh lại" : "Xác minh"}</Button>
+          <Button onClick={() => void run()}>{result ? M.verify.verifyAgain : M.verify.run}</Button>
         </div>
         {status !== "IDLE" && (
           <p className="mt-3 text-xs text-muted" data-testid="verify-progress">
-            Đã đọc {progress?.requests ?? 0} request, {progress?.logs ?? 0} log
-            {progress?.through !== undefined ? `, tới block ${progress.through}` : ""}.
+            {M.verifyV2.progress(progress?.requests ?? 0, progress?.logs ?? 0)}
+            {progress?.through !== undefined ? M.verifyV2.through(String(progress.through)) : ""}.
           </p>
         )}
       </Card>
       {!running && calculated && evidence && (
         <Card>
-          <h2 className="font-semibold">Đối chiếu</h2>
+          <h2 className="font-semibold">{M.verifyV2.compare}</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-muted">
                 <tr>
-                  <th className="py-2 pr-3 font-normal">Số liệu</th>
-                  <th className="py-2 pr-3 text-right font-normal">Tính lại</th>
+                  <th className="py-2 pr-3 font-normal">{M.verifyV2.metric}</th>
+                  <th className="py-2 pr-3 text-right font-normal">{M.verifyV2.recomputed}</th>
                   <th className="py-2 pr-3 text-right font-normal">Contract</th>
                   <th className="py-2 text-right font-normal">
-                    <span className="sr-only">Kết quả so sánh</span>
+                    <span className="sr-only">{M.verifyV2.comparison}</span>
                   </th>
                 </tr>
               </thead>
@@ -125,14 +123,14 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
             </table>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Stat label="Số ví đã bỏ phiếu" value={calculated.voters.toString()} />
+            <Stat label={M.verifyV2.voters} value={calculated.voters.toString()} />
             <Stat
-              label="Đủ phiếu để thông qua?"
-              value={calculated.voteSucceeded ? "Đủ" : "Chưa đủ"}
+              label={M.verifyV2.passes}
+              value={calculated.voteSucceeded ? M.verifyV2.enough : M.verifyV2.notEnough}
               hint={`For + Abstain: ${formatGov(calculated.participation)}`}
             />
             <Stat
-              label="Trạng thái contract"
+              label={M.verifyV2.contractState}
               value={v2StateLabel(evidence.contractState)}
               testId="verify-state"
             />
@@ -143,8 +141,8 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
         <Card>
           <h2 className="mb-3 font-semibold">
             {calculated?.executedActions === undefined
-              ? "Hành động đã khóa trong proposal"
-              : `Timelock đã chạy ${calculated.executedActions}/${evidence.actions.length} hành động`}
+              ? M.verifyV2.lockedActions
+              : M.verifyV2.ranActions(calculated.executedActions, evidence.actions.length)}
           </h2>
           <ActionList
             actions={evidence.actions.map((a) => ({
@@ -165,21 +163,20 @@ export function VerifyProposalV2({ id }: { id: bigint }) {
       )}
       {!running && result && (
         <Card>
-          <h2 className="mb-3 font-semibold">Phạm vi kiểm</h2>
+          <h2 className="mb-3 font-semibold">{M.verifyV2.scope}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Stat label="Block tham chiếu" value={context?.head.toString() ?? "Chưa chọn"} />
-            <Stat label="Nguồn RPC" value={result.input.rpcSource} />
+            <Stat
+              label={M.verifyV2.headBlock}
+              value={context?.head.toString() ?? M.verify.notChosen}
+            />
+            <Stat label={M.verifyV2.rpcSource} value={translate(result.input.rpcSource)} />
           </div>
-          <p className="mt-3 text-xs text-muted">
-            Event và storage cùng đến từ một RPC: nếu RPC nói dối nhất quán thì trang này không phát
-            hiện được. Weight của từng phiếu chưa đối chiếu với getPastVotes. VERIFIED không phải
-            chứng nhận audit.
-          </p>
+          <p className="mt-3 text-xs text-muted">{M.verifyV2.limits}</p>
         </Card>
       )}
       <Card>
-        <h2 className="font-semibold">Tự kiểm trên máy của bạn</h2>
-        <p className="mt-2 text-sm">Chạy trong thư mục scripts/verify của repo:</p>
+        <h2 className="font-semibold">{M.verifyV2.cliTitle}</h2>
+        <p className="mt-2 text-sm">{M.verifyV2.cliRun}</p>
         <pre
           className="mt-2 text-xs break-all whitespace-pre-wrap"
           data-testid="cli-command"
@@ -208,7 +205,7 @@ function CompareRow({
       <td className="py-2 pr-3 text-right">{a}</td>
       <td className="py-2 pr-3 text-right">{b}</td>
       <td className={`py-2 text-right font-semibold ${same ? "text-success" : "text-danger"}`}>
-        {same ? "Khớp" : "Lệch"}
+        {same ? M.verifyV2.match : M.verifyV2.differ}
       </td>
     </tr>
   );

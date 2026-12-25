@@ -8,18 +8,21 @@
 // Sự kiện không hợp lệ ở trạng thái hiện tại bị bỏ qua (trả về nguyên trạng thái), ví dụ CONFIRMED khi chưa có hash.
 import type { Hex } from "viem";
 
+/** Truyền hàm khi thông báo cần dịch lại lúc người dùng đổi ngôn ngữ. */
+export type TxMessage = string | (() => string);
+
 export type TxState =
   | { status: "IDLE" }
   | { status: "AWAITING_SIGNATURE" }
   | { status: "PENDING"; hash: Hex }
   | { status: "SUCCESS"; hash: Hex }
-  | { status: "ERROR"; message: string; hash?: Hex };
+  | { status: "ERROR"; message: TxMessage; hash?: Hex };
 
 export type TxEvent =
   | { type: "START" }
   | { type: "SIGNED"; hash: Hex }
   | { type: "CONFIRMED" }
-  | { type: "FAILED"; message: string }
+  | { type: "FAILED"; message: TxMessage }
   | { type: "RESET" };
 
 export const TX_IDLE: TxState = { status: "IDLE" };

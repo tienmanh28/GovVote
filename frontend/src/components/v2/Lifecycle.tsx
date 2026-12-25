@@ -1,7 +1,7 @@
 // Proposal đang ở đâu trên đường từ lúc tạo tới lúc chi quỹ.
+import { M } from "../../i18n/index.ts";
 import { GOVERNOR_STATE as S } from "../../lib/v2/states.ts";
 
-const STEPS = ["Chờ snapshot", "Bỏ phiếu", "Thông qua", "Khóa chờ", "Đã thực thi"];
 /** Bước đang đứng của các trạng thái còn đi tiếp được. */
 const CURRENT: Record<number, number> = {
   [S.Pending]: 0,
@@ -16,15 +16,11 @@ export function Lifecycle({ state }: { state: number }) {
   // Đã hủy, không thông qua, hết hạn: đường đi dừng lại, không vẽ như đang đi tiếp.
   if (current === undefined)
     return (
-      <p className="text-sm">
-        {state === S.Defeated
-          ? "Không đủ quorum hoặc For không lớn hơn Against. Quỹ không bị chi."
-          : "Proposal đã dừng và không thể thực thi. Quỹ không bị chi."}
-      </p>
+      <p className="text-sm">{state === S.Defeated ? M.lifecycle.defeated : M.lifecycle.stopped}</p>
     );
   return (
     <ol className="grid grid-cols-1 gap-2 sm:grid-cols-5" data-testid="lifecycle">
-      {STEPS.map((label, i) => {
+      {M.lifecycle.steps.map((label, i) => {
         const done = i < current || state === S.Executed;
         const now = i === current && !done;
         return (

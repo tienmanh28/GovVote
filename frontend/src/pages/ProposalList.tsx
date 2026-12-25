@@ -1,3 +1,4 @@
+import { M } from "../i18n/index.ts";
 import { useFreshness, DataFreshness } from "../lib/freshness.tsx";
 import { useState } from "react";
 import { QuorumProgress } from "../components/QuorumProgress.tsx";
@@ -121,7 +122,7 @@ export function ProposalList() {
     return (
       <>
         {stamp}
-        <Spinner label={count.data === undefined ? undefined : "Đang tải trang proposal…"} />
+        <Spinner label={count.data === undefined ? undefined : M.list.loadingPage} />
       </>
     );
   const { block, n, window } = view;
@@ -131,14 +132,14 @@ export function ProposalList() {
     <div className="space-y-4">
       {stamp}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-bold sm:text-2xl">Proposal</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{M.app.navProposals}</h1>
         <p className="text-sm text-muted" data-testid="proposal-count">
-          Tổng: {n.toString()} proposal
+          {M.common.total(n.toString())}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="status-filter">
-          {window.pages > 1n ? "Trạng thái trong trang:" : "Trạng thái:"}
+          {window.pages > 1n ? M.list.statusInPage : M.list.status}
         </label>
         <select
           id="status-filter"
@@ -146,37 +147,34 @@ export function ProposalList() {
           onChange={(e) => setFilter(e.target.value as StatusFilter)}
           className="field min-h-11 rounded-xl px-3"
         >
-          <option value="all">Tất cả</option>
+          <option value="all">{M.list.all}</option>
           <option value="pending">Pending</option>
           <option value="active">Active</option>
           <option value="closed">Closed</option>
         </select>
       </div>
       <p className="text-xs text-muted">
-        {window.pages > 1n &&
-          "Lọc trong tối đa 10 ID của trang này. Duyệt trang khác để xem proposal cũ. "}
-        Closed gồm Succeeded và Defeated. Dữ liệu tại block {block.toString()}.
+        {window.pages > 1n && `${M.list.pageFilterNote} `}
+        {M.list.closedNote} {M.common.dataAtBlock(block.toString())}
       </p>
       {window.pages > 1n && (
-        <div className="flex flex-wrap items-center gap-3" aria-label="Phân trang proposal">
+        <div className="flex flex-wrap items-center gap-3" aria-label={M.common.pagination}>
           <Button disabled={window.page === 0n} onClick={() => setPage(window.page - 1n)}>
-            Trang mới hơn
+            {M.common.newer}
           </Button>
           <span data-testid="page-number">
-            Trang {(window.page + 1n).toString()} / {window.pages.toString()}
+            {M.common.page((window.page + 1n).toString(), window.pages.toString())}
           </span>
           <Button
             disabled={window.page + 1n >= window.pages}
             onClick={() => setPage(window.page + 1n)}
           >
-            Trang cũ hơn
+            {M.common.older}
           </Button>
         </div>
       )}
-      {n === 0n && <Notice>Chưa có proposal nào.</Notice>}
-      {n > 0n && rows.length === 0 && (
-        <Notice>Không có proposal khớp bộ lọc trong trang này.</Notice>
-      )}
+      {n === 0n && <Notice>{M.common.none}.</Notice>}
+      {n > 0n && rows.length === 0 && <Notice>{M.common.noMatch}</Notice>}
 
       {/* Điện thoại: thẻ xếp dọc */}
       <ul className="space-y-3 md:hidden" data-testid="proposal-cards">
@@ -224,8 +222,8 @@ export function ProposalList() {
               <thead className="border-b border-line text-sm text-body">
                 <tr>
                   <th className="px-3 py-3 lg:px-4">ID</th>
-                  <th className="w-full px-3 py-3 lg:px-4">Tiêu đề</th>
-                  <th className="px-3 py-3 lg:px-4">Trạng thái</th>
+                  <th className="w-full px-3 py-3 lg:px-4">{M.list.title}</th>
+                  <th className="px-3 py-3 lg:px-4">{M.list.statusColumn}</th>
                   <th className="px-3 py-3 text-right lg:px-4">For</th>
                   <th className="px-3 py-3 text-right lg:px-4">Against</th>
                   <th className="px-3 py-3 text-right lg:px-4">Deadline</th>
@@ -274,7 +272,7 @@ export function ProposalList() {
           </Card>
         </div>
       )}
-      <p className="text-xs text-muted">Deadline tính bằng số block, không phải thời gian thực.</p>
+      <p className="text-xs text-muted">{M.list.deadlineNote}</p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { M, getLang, locale } from "../i18n/index.ts";
 import { useRef } from "react";
 type Query = {
   data?: unknown;
@@ -51,6 +52,12 @@ export function useFreshness(queries: Query[], scope: string, block?: bigint): F
   memory.current = next.memory;
   return next.info;
 }
+/** Tiếng Việt giữ mốc ISO như trước (không mơ hồ múi giờ, đối chiếu được); tiếng Anh định dạng theo locale. */
+function readTime(at: number) {
+  const date = new Date(at);
+  if (getLang() === "vi") return date.toISOString();
+  return date.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "long" });
+}
 export function DataFreshness({ info }: { info: Freshness }) {
   return (
     <p
@@ -58,21 +65,10 @@ export function DataFreshness({ info }: { info: Freshness }) {
       data-testid="data-freshness"
       data-state={info.state}
     >
-      Lần hoàn tất đọc thành công: {info.at ? new Date(info.at).toISOString() : "Chưa có"}
-      {info.block !== undefined ? ` · block ${info.block}` : ""}. Đây là thời điểm đọc, không phải
-      chứng nhận finality. Trạng thái:{" "}
+      {M.freshness.lastRead} {info.at ? readTime(info.at) : M.freshness.never}
+      {info.block !== undefined ? ` · block ${info.block}` : ""}. {M.freshness.note}{" "}
       {/* Đặt cuối đoạn, bề rộng tối thiểu bằng chữ dài nhất: đổi trạng thái không làm đoạn xuống dòng khác đi. */}
-      <span className="inline-block min-w-[9.5em]">
-        {
-          {
-            ready: "Đã đọc thành công",
-            loading: "Đang tải",
-            refreshing: "Đang làm mới",
-            "stale/error": "Dữ liệu cũ / lỗi",
-          }[info.state]
-        }
-        .
-      </span>
+      <span className="inline-block min-w-[9.5em]">{M.freshness[info.state]}.</span>
     </p>
   );
 }

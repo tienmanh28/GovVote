@@ -1,10 +1,13 @@
-// Đổi lỗi kỹ thuật thành thông báo tiếng Việt.
+// Đổi lỗi kỹ thuật thành thông báo theo ngôn ngữ đang chọn.
 //
 // Nguyên tắc:
 // 1. Dựa vào TÊN LỖI đã giải mã (errorName) từ revert data theo ABI, KHÔNG so khớp chuỗi thông báo thô.
 //    viem giải mã revert data thành ContractFunctionRevertedError { data: { errorName, args } }.
 // 2. Người dùng từ chối ký (EIP-1193 code 4001) → câu cố định.
 // 3. Lỗi không nhận ra → hiện nguyên thông báo gốc, không bịa nội dung.
+import { M } from "./i18n/index.ts";
+import { vi } from "./i18n/vi.ts";
+import { translate } from "./i18n/shared.ts";
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 import { formatGov, stateLabel } from "./lib/format.ts";
 import { v2StateLabel } from "./lib/v2/states.ts";
@@ -33,21 +36,18 @@ export const GOV_VOTE_ERROR_MESSAGES: Record<
   GovVoteErrorName,
   (args: readonly unknown[]) => string
 > = {
-  ProposalNotFound: ([id]) => `Không tìm thấy proposal #${asText(id)}.`,
-  EmptyTitle: () => "Tiêu đề không được để trống.",
-  TitleTooLong: ([len]) => `Tiêu đề dài ${asText(len)} byte, vượt giới hạn 100 byte UTF-8.`,
-  DescriptionTooLong: ([len]) => `Mô tả dài ${asText(len)} byte, vượt giới hạn 1.000 byte UTF-8.`,
+  ProposalNotFound: ([id]) => M.errors.proposalNotFound(asText(id)),
+  EmptyTitle: () => M.errors.emptyTitle,
+  TitleTooLong: ([len]) => M.errors.titleTooLong(asText(len)),
+  DescriptionTooLong: ([len]) => M.errors.descriptionTooLong(asText(len)),
   BelowThreshold: ([power, required]) =>
-    `Voting power của bạn ở block trước là ${formatGov(asBigInt(power))}, chưa đạt ngưỡng tạo proposal ${formatGov(asBigInt(required))}.`,
-  NotActive: ([id, state]) =>
-    `Proposal #${asText(id)} không ở trạng thái Active (hiện là ${stateLabel(asBigInt(state))}), nên không nhận phiếu.`,
-  AlreadyVoted: ([id, voter]) =>
-    `Ví ${asText(voter)} đã bỏ phiếu cho proposal #${asText(id)}. Mỗi ví chỉ được bỏ phiếu một lần.`,
-  NoVotingPower: ([id, voter]) =>
-    `Ví ${asText(voter)} không có voting power tại block snapshot của proposal #${asText(id)}. Cần có GOV và delegate trước block snapshot.`,
-  InvalidConfiguration: () => "Cấu hình GovVote không hợp lệ (lỗi khi deploy contract).",
+    M.errors.belowThreshold(formatGov(asBigInt(power)), formatGov(asBigInt(required))),
+  NotActive: ([id, state]) => M.errors.notActive(asText(id), stateLabel(asBigInt(state))),
+  AlreadyVoted: ([id, voter]) => M.errors.alreadyVoted(asText(id), asText(voter)),
+  NoVotingPower: ([id, voter]) => M.errors.noVotingPower(asText(id), asText(voter)),
+  InvalidConfiguration: () => M.errors.invalidConfiguration,
   SnapshotNotFinalized: ([id, snapshot]) =>
-    `Proposal #${asText(id)} chưa qua block snapshot ${asText(snapshot)}, nên chưa đọc được dữ liệu này.`,
+    M.errors.snapshotNotFinalized(asText(id), asText(snapshot)),
 };
 
 /**
@@ -55,32 +55,27 @@ export const GOV_VOTE_ERROR_MESSAGES: Record<
  * thẳng lên ví, nên bảng này gồm cả lỗi của Timelock và token.
  */
 export const V2_ERROR_MESSAGES: Record<string, (args: readonly unknown[]) => string> = {
-  GovernorNonexistentProposal: ([id]) => `Không tìm thấy proposal #${asText(id)}.`,
+  GovernorNonexistentProposal: ([id]) => M.errors.proposalNotFound(asText(id)),
   GovernorInsufficientProposerVotes: ([, votes, threshold]) =>
-    `Voting power của bạn ở block trước là ${formatGov(asBigInt(votes))}, chưa đạt ngưỡng tạo proposal ${formatGov(asBigInt(threshold))}.`,
-  GovernorRestrictedProposer: () =>
-    "Mô tả có đuôi #proposer của một ví khác, nên ví này không gửi được proposal đó.",
+    M.errors.belowThreshold(formatGov(asBigInt(votes)), formatGov(asBigInt(threshold))),
+  GovernorRestrictedProposer: () => M.errors.restrictedProposer,
   // Khi tạo proposal, Governor báo "trùng nội dung" bằng chính lỗi này với danh sách trạng thái mong đợi rỗng.
   GovernorUnexpectedProposalState: ([id, current, expected]) =>
     /^0x0+$/.test(asText(expected))
-      ? `Proposal #${asText(id)} đã có cùng người tạo, số tiền, người nhận và mô tả. Đổi tiêu đề hoặc lý do chi rồi gửi lại.`
-      : `Proposal #${asText(id)} đang ở trạng thái ${v2StateLabel(asBigInt(current))}, không làm được việc này.`,
-  GovernorAlreadyCastVote: ([voter]) =>
-    `Ví ${asText(voter)} đã bỏ phiếu cho proposal này. Mỗi ví chỉ được bỏ phiếu một lần.`,
-  GovernorInvalidSignature: ([voter]) =>
-    `Chữ ký không hợp lệ với ví ${asText(voter)}. Phiếu có thể đã được nộp, đã bị sửa, hoặc ví đã ký một phiếu khác được nộp trước.`,
-  GovernorInvalidVoteType: () => "Lựa chọn bỏ phiếu không hợp lệ.",
-  GovernorUnableToCancel: ([id]) =>
-    `Ví này không có quyền hủy proposal #${asText(id)}. Guardian hủy được trước khi thực thi; người tạo chỉ hủy được khi còn chờ snapshot.`,
-  TimelockUnexpectedOperationState: () =>
-    "Timelock chưa cho chạy: khóa chờ chưa hết, hoặc lệnh đã chạy hay đã bị hủy.",
+      ? M.errors.duplicateProposal(asText(id))
+      : M.errors.unexpectedState(asText(id), v2StateLabel(asBigInt(current))),
+  GovernorAlreadyCastVote: ([voter]) => M.errors.alreadyCast(asText(voter)),
+  GovernorInvalidSignature: ([voter]) => M.errors.invalidSignature(asText(voter)),
+  GovernorInvalidVoteType: () => M.errors.invalidVoteType,
+  GovernorUnableToCancel: ([id]) => M.errors.unableToCancel(asText(id)),
+  TimelockUnexpectedOperationState: () => M.errors.timelockState,
   ERC20InsufficientBalance: ([, balance, needed]) =>
-    `Quỹ không đủ GOV: đang có ${formatGov(asBigInt(balance))}, cần ${formatGov(asBigInt(needed))}. Nạp thêm vào quỹ rồi thực thi lại.`,
-  FailedCall: () =>
-    "Một hành động trong proposal chạy thất bại, thường do quỹ không đủ ETH hoặc người nhận từ chối. Không hành động nào được thực hiện.",
+    M.errors.insufficientBalance(formatGov(asBigInt(balance)), formatGov(asBigInt(needed))),
+  FailedCall: () => M.errors.failedCall,
 };
 
-export const USER_REJECTED_MESSAGE = "Bạn đã từ chối giao dịch trong ví";
+/** Bản tiếng Việt (mặc định); toUserMessage trả theo ngôn ngữ đang chọn. */
+export const USER_REJECTED_MESSAGE = vi.errors.userRejected;
 
 function isGovVoteErrorName(name: string): name is GovVoteErrorName {
   return (GOV_VOTE_ERROR_NAMES as readonly string[]).includes(name);
@@ -103,14 +98,14 @@ function hasCode4001(e: unknown): boolean {
   );
 }
 
-/** Thông báo tiếng Việt cho mọi lỗi phát sinh khi đọc hoặc ghi contract. */
+/** Thông báo cho người dùng cho mọi lỗi phát sinh khi đọc hoặc ghi contract. */
 export function toUserMessage(err: unknown): string {
   // (a) Từ chối ký: viem gói thành UserRejectedRequestError; provider thô có thể ném object { code: 4001 }.
   if (err instanceof BaseError) {
     if (err.walk((e) => e instanceof UserRejectedRequestError || hasCode4001(e)))
-      return USER_REJECTED_MESSAGE;
+      return M.errors.userRejected;
   } else if (hasCode4001(err)) {
-    return USER_REJECTED_MESSAGE;
+    return M.errors.userRejected;
   }
 
   // (b) Revert có custom error đã giải mã theo ABI.
@@ -118,18 +113,18 @@ export function toUserMessage(err: unknown): string {
     const reverted = err.walk((e) => e instanceof ContractFunctionRevertedError);
     if (reverted instanceof ContractFunctionRevertedError && reverted.data?.errorName) {
       const { errorName, args = [] } = reverted.data;
-      const vi = translateGovError(errorName, args);
-      if (vi) return vi;
+      const known = translateGovError(errorName, args);
+      if (known) return known;
       // Lỗi của contract khác (ví dụ GovToken/OpenZeppelin): hiện đúng tên và tham số, không tự dịch.
       return `Contract revert: ${errorName}(${args.map((a) => String(a)).join(", ")})`;
     }
     // (c) Lỗi viem khác: shortMessage là thông báo gốc ngắn gọn.
     return err.details
-      ? `${err.shortMessage || "Lỗi RPC"} — ${err.details}`
+      ? `${err.shortMessage || M.read.rpcError} — ${err.details}`
       : err.shortMessage || err.message;
   }
 
   // (c) Lỗi không nhận ra: thông báo gốc.
-  if (err instanceof Error) return err.message;
+  if (err instanceof Error) return translate(err.message);
   return String(err);
 }

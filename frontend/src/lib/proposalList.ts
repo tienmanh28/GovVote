@@ -1,4 +1,5 @@
 // Phân trang ID trước khi gọi RPC: không đổi bigint tổng proposal thành Number.
+import { getLang } from "../i18n/index.ts";
 export const PAGE_SIZE = 10;
 export type StatusFilter = "all" | "pending" | "active" | "closed";
 export function proposalWindow(count: bigint, requestedPage: bigint) {
@@ -25,7 +26,7 @@ export function quorumProgress(forVotes: bigint, againstVotes: bigint, quorum: b
   return {
     participation,
     met: participation >= quorum,
-    percent: `${bps / 100n},${(bps % 100n).toString().padStart(2, "0")}%`,
+    percent: `${bps / 100n}${getLang() === "vi" ? "," : "."}${(bps % 100n).toString().padStart(2, "0")}%`,
     bar: Number(bps > 10_000n ? 10_000n : bps) / 100,
   };
 }

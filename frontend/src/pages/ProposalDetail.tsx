@@ -1,4 +1,5 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
+import { M } from "../i18n/index.ts";
 import { requireChainProfile, DEFAULT_CHAIN_PROFILE } from "../../../shared/chains.ts";
 import { useFreshness, DataFreshness } from "../lib/freshness.tsx";
 import { ReadError } from "../components/ReadError.tsx";
@@ -152,7 +153,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
     return (
       <div className="space-y-3">
         <a href={listHref} className="text-sm text-link underline">
-          ← Danh sách proposal
+          {M.common.backToList}
         </a>
         <Notice tone="error">{toUserMessage(proposal.error)}</Notice>
       </div>
@@ -171,17 +172,13 @@ export function ProposalDetail({ id }: { id: bigint }) {
 
   // Lý do khóa nút vote, theo đúng thứ tự kiểm tra của castVote.
   let blockReason: string | null = null;
-  if (!isConnected) blockReason = "Kết nối ví để bỏ phiếu.";
-  else if (wrongChain)
-    blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
-  else if (s !== 1)
-    blockReason = "Chỉ bỏ phiếu được khi proposal ở trạng thái Đang bỏ phiếu (Active).";
-  else if (view.hasVoted) blockReason = "Ví này đã bỏ phiếu cho proposal này.";
-  else if (view.power === 0n)
-    blockReason =
-      "Ví này không có voting power tại block snapshot (chưa có GOV hoặc chưa delegate trước snapshot).";
+  if (!isConnected) blockReason = M.common.connectToVote;
+  else if (wrongChain) blockReason = M.common.wrongNetwork(profile.name, profile.chainId);
+  else if (s !== 1) blockReason = M.detail.onlyActive;
+  else if (view.hasVoted) blockReason = M.common.alreadyVoted;
+  else if (view.power === 0n) blockReason = M.common.noPowerAtSnapshot;
   else if (view.power === undefined || view.hasVoted === undefined)
-    blockReason = "Đang tải quyền bỏ phiếu…";
+    blockReason = M.detail.loadingRights;
 
   const vote = (support: boolean) =>
     run(async (assertCurrent) => {
@@ -200,17 +197,19 @@ export function ProposalDetail({ id }: { id: bigint }) {
     <div className="space-y-4">
       {stamp}
       <a href={listHref} className="inline-flex min-h-11 items-center text-sm text-link underline">
-        ← Danh sách proposal
+        {M.common.backToList}
       </a>
       <a
         href={`#/verify/${id}`}
         className="ml-3 inline-flex min-h-11 items-center text-link underline"
       >
-        Xác minh kết quả
+        {M.common.verifyResult}
       </a>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="text-sm font-semibold text-muted">Proposal #{id.toString()}</span>
+          <span className="text-sm font-semibold text-muted">
+            {M.common.proposalN(id.toString())}
+          </span>
           <StateBadge state={s} />
         </div>
         {/* Title và description luôn là văn bản thuần: React escape nội dung, không chèn HTML thô. */}
@@ -224,97 +223,100 @@ export function ProposalDetail({ id }: { id: bigint }) {
           className="mt-3 whitespace-pre-wrap text-body wrap-anywhere"
           data-testid="proposal-description"
         >
-          {p.description || "(không có mô tả)"}
+          {p.description || M.common.noDescription}
         </p>
         <p className="mt-3 text-xs text-muted">
-          Người tạo: <span className="font-mono break-all">{p.proposer}</span>
+          {M.common.creator} <span className="font-mono break-all">{p.proposer}</span>
         </p>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Kết quả (tại block {block.toString()})</h2>
+        <h2 className="font-semibold">{M.common.results(block.toString())}</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="For (đồng ý)" value={formatGov(p.forVotes)} testId="tally-for" tint="teal" />
           <Stat
-            label="Against (phản đối)"
+            label={M.common.forLabel}
+            value={formatGov(p.forVotes)}
+            testId="tally-for"
+            tint="teal"
+          />
+          <Stat
+            label={M.common.againstLabel}
             value={formatGov(p.againstVotes)}
             testId="tally-against"
             tint="pink"
           />
-          <Stat label="Tham gia (For + Against)" value={formatGov(participated)} />
+          <Stat label={M.detail.participation} value={formatGov(participated)} />
           {pastSnapshot ? (
             <Stat
               label="Quorum"
               tint="amber"
               value={view.quorum !== undefined ? formatGov(view.quorum) : "…"}
-              hint="10% tổng cung tại snapshot, làm tròn lên. Thông qua khi tham gia ≥ quorum và For > Against."
+              hint={M.detail.quorumHint}
             />
           ) : (
             <Stat
-              label="Quorum (ước tính)"
+              label={M.detail.estimatedQuorum}
               tint="amber"
               value={estimatedQuorum !== undefined ? formatGov(estimatedQuorum) : "…"}
-              hint="Chưa qua snapshot nên contract chưa trả quorum; con số này ước tính từ tổng cung hiện tại (GOV có tổng cung cố định)."
+              hint={M.detail.estimatedHint}
             />
           )}
         </div>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Mốc thời gian (tính bằng block)</h2>
+        <h2 className="font-semibold">{M.detail.timeline}</h2>
         <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Block hiện tại" value={block.toString()} />
-          <Stat label="Tạo ở block" value={p.createdBlock.toString()} />
+          <Stat label={M.common.currentBlock} value={block.toString()} />
+          <Stat label={M.detail.createdAt} value={p.createdBlock.toString()} />
           <Stat
-            label="Snapshot block"
+            label={M.common.snapshotBlock}
             value={p.snapshotBlock.toString()}
-            hint="Nhận phiếu từ block snapshot + 1."
+            hint={M.detail.snapshotHint}
           />
           <Stat
-            label="Deadline block"
+            label={M.common.deadlineBlock}
             value={p.deadlineBlock.toString()}
-            hint="Vẫn nhận phiếu ở chính block deadline."
+            hint={M.detail.deadlineHint}
           />
         </dl>
         <p className="mt-3 text-xs text-muted">
-          {s === 0 &&
-            `Còn ${(p.snapshotBlock + 1n - block).toString()} block nữa mới bắt đầu nhận phiếu. `}
-          {s === 1 && `Còn ${(p.deadlineBlock - block).toString()} block tới deadline. `}
-          Đây là số block, không phải thời gian thực. Nếu mạng tạo block 12 giây/lần thì 1 block ≈
-          12 giây, nhưng chỉ là ước tính;{" "}
+          {s === 0 && M.detail.untilOpen((p.snapshotBlock + 1n - block).toString())}
+          {s === 1 && M.detail.untilDeadline((p.deadlineBlock - block).toString())}
+          {M.detail.blockNote}{" "}
           {profile === DEFAULT_CHAIN_PROFILE
-            ? `trên ${profile.name}, block chỉ tăng khi có giao dịch hoặc lệnh anvil_mine.`
-            : `trên ${profile.displayName}, thời gian thực tế phụ thuộc mạng.`}
+            ? M.detail.localBlocks(profile.name)
+            : M.detail.publicBlocks(profile.displayName)}
         </p>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Bỏ phiếu</h2>
+        <h2 className="font-semibold">{M.common.vote}</h2>
         {address && (
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Stat
-              label={
-                pastSnapshot
-                  ? "Voting power của ví tại snapshot"
-                  : "Voting power dự kiến trước snapshot"
-              }
+              label={pastSnapshot ? M.common.powerAtSnapshot : M.detail.expectedPowerLabel}
               value={
                 pastSnapshot
                   ? view.power !== undefined
                     ? formatGov(view.power)
                     : "…"
-                  : `${view.expectedPower !== undefined ? formatGov(view.expectedPower) : "Đang tải"} (dự kiến, chưa chốt)`
+                  : `${view.expectedPower !== undefined ? formatGov(view.expectedPower) : M.detail.loadingShort} ${M.detail.expected}`
               }
               hint={
-                pastSnapshot
-                  ? "getVotingPowerAt(id, ví) = getPastVotes tại snapshot."
-                  : `getVotes tại block đang đọc, không phải balance; có thể đổi trước khi snapshot ${p.snapshotBlock} chốt. Không bảo đảm đây sẽ là quyền tại snapshot.`
+                pastSnapshot ? M.detail.powerHint : M.detail.expectedHint(String(p.snapshotBlock))
               }
               testId="my-power"
             />
             <Stat
-              label="Đã bỏ phiếu?"
-              value={view.hasVoted === undefined ? "…" : view.hasVoted ? "Rồi" : "Chưa"}
+              label={M.common.votedLabel}
+              value={
+                view.hasVoted === undefined
+                  ? "…"
+                  : view.hasVoted
+                    ? M.common.voted
+                    : M.common.notVoted
+              }
               testId="has-voted"
             />
           </div>
@@ -325,14 +327,14 @@ export function ProposalDetail({ id }: { id: bigint }) {
             disabled={!!blockReason || !canWrite || isBusy(tx)}
             onClick={() => vote(true)}
           >
-            Bỏ phiếu For (Đồng ý)
+            {M.detail.voteFor}
           </Button>
           <Button
             variant="against"
             disabled={!!blockReason || !canWrite || isBusy(tx)}
             onClick={() => vote(false)}
           >
-            Bỏ phiếu Against (Phản đối)
+            {M.detail.voteAgainst}
           </Button>
         </div>
         {blockReason && (
