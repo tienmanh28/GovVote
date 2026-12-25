@@ -126,10 +126,11 @@ export function makeWagmiConfig(cfg: AppConfig, onFailure?: () => void) {
   };
   return createConfig({
     chains: [chain],
-    // Chỉ connector injected (MetaMask trên máy tính / trình duyệt trong app MetaMask). WalletConnect thuộc v2.
+    // Chỉ ví injected (extension hoặc trình duyệt trong app ví), không WalletConnect. connector injected() là
+    // đường lùi cho ví cũ chỉ đặt window.ethereum.
     connectors: [injected()],
-    // Tắt EIP-6963 discovery: chỉ dùng window.ethereum, tránh hiện nhiều ví lạ trên cùng máy.
-    multiInjectedProviderDiscovery: false,
+    // EIP-6963: từng ví tự công bố; có từ hai ví thì ConnectBar cho người dùng chọn.
+    multiInjectedProviderDiscovery: true,
     // Mọi lệnh ĐỌC đi thẳng tới RPC cấu hình, không qua ví: khách chưa kết nối ví vẫn xem được dữ liệu.
     transports: { [chain.id]: transport },
     pollingInterval: pollingInterval(cfg.chainId),

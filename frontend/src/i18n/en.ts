@@ -101,6 +101,8 @@ export const en: Dict = {
     desktopBefore: "Install the MetaMask browser extension from",
     desktopAfter: "and reload the page. You can read proposals without a wallet.",
     connect: "Connect MetaMask",
+    connectWith: (name) => `Connect ${name}`,
+    choose: "Choose a wallet:",
     connecting: "Connecting…",
     disconnect: "Disconnect",
     wrongTitle: "Wallet on the wrong network",

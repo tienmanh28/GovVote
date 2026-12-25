@@ -97,6 +97,8 @@ export const vi = {
     desktopBefore: "Cài tiện ích MetaMask cho trình duyệt tại",
     desktopAfter: "rồi tải lại trang. Bạn vẫn xem được proposal mà không cần ví.",
     connect: "Kết nối MetaMask",
+    connectWith: (name: string) => `Kết nối ${name}`,
+    choose: "Chọn ví để kết nối:",
     connecting: "Đang kết nối…",
     disconnect: "Ngắt kết nối",
     wrongTitle: "Ví đang ở sai mạng",

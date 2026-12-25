@@ -1,17 +1,18 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
-import { M } from "../i18n/index.ts";
+import { M, getLang } from "../i18n/index.ts";
 import { requireChainProfile } from "../../../shared/chains.ts";
 // Thanh trạng thái ví: 4 trường hợp được hiển thị rõ ràng.
 //   a. Điện thoại/máy tính bảng không có window.ethereum → hướng dẫn mở trang trong trình duyệt của app MetaMask.
 //   b. Máy tính không có window.ethereum → hướng dẫn cài MetaMask.
 //   c. Ví đang ở chain khác → nút chuyển mạng. wagmi gọi wallet_switchEthereumChain; nếu ví chưa biết
 //      chain (lỗi 4902) thì gọi wallet_addEthereumChain với thông tin chain trong config.ts rồi chuyển.
-//   d. Chưa kết nối → nút "Kết nối MetaMask"; đã kết nối → địa chỉ ví.
+//   d. Chưa kết nối → nút "Kết nối MetaMask"; có từ hai ví công bố qua EIP-6963 → danh sách để chọn;
+//      đã kết nối → địa chỉ ví.
 import { useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { useAppConfig, useWallet } from "../appContext.ts";
 import { toUserMessage } from "../errors.ts";
 import { shortAddress } from "../lib/format.ts";
-import { classifyWalletEnv, metaMaskDeepLink } from "../lib/walletEnv.ts";
+import { classifyWalletEnv, metaMaskDeepLink, walletChoices } from "../lib/walletEnv.ts";
 import { Button, Notice } from "./ui.tsx";
 
 export function ConnectBar() {
@@ -22,15 +23,19 @@ export function ConnectBar() {
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: switching, error: switchError } = useSwitchChain();
 
+  const choices = walletChoices(connectors);
+  // Có ví chỉ công bố qua EIP-6963 mà không đặt window.ethereum.
+  const announced = choices.some((connector) => connector.id !== "injected");
   const env = classifyWalletEnv(
-    typeof window !== "undefined" &&
-      typeof (window as { ethereum?: unknown }).ethereum !== "undefined",
+    announced ||
+      (typeof window !== "undefined" &&
+        typeof (window as { ethereum?: unknown }).ethereum !== "undefined"),
     navigator.userAgent,
     navigator.maxTouchPoints ?? 0,
   );
 
   if (env === "mobile-no-wallet") {
-    const link = metaMaskDeepLink(window.location.host, window.location.pathname);
+    const link = metaMaskDeepLink(window.location.href, getLang());
     return (
       <div data-testid="wallet-mobile-guide">
         {/* Gọn để đề xuất nằm ngay màn hình đầu; các bước chi tiết chỉ mở khi cần. */}
@@ -82,15 +87,24 @@ export function ConnectBar() {
   }
 
   if (!isConnected) {
-    const connector = connectors[0];
+    const many = choices.length > 1;
     return (
       <div className="flex flex-wrap items-center gap-3" data-testid="wallet-disconnected">
-        <Button
-          disabled={!connector || connecting}
-          onClick={() => connector && connect({ connector, chainId: cfg.chainId })}
-        >
-          {connecting ? M.wallet.connecting : M.wallet.connect}
-        </Button>
+        {many && <span className="text-sm">{M.wallet.choose}</span>}
+        {choices.length === 0 && <Button disabled>{M.wallet.connect}</Button>}
+        {choices.map((connector) => (
+          <Button
+            key={connector.uid}
+            disabled={connecting}
+            onClick={() => connect({ connector, chainId: cfg.chainId })}
+          >
+            {connecting
+              ? M.wallet.connecting
+              : connector.id === "injected"
+                ? M.wallet.connect
+                : M.wallet.connectWith(connector.name)}
+          </Button>
+        ))}
         {connectError && <Notice tone="error">{toUserMessage(connectError)}</Notice>}
       </div>
     );
