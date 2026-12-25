@@ -1,4 +1,6 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
+import { M } from "./i18n/index.ts";
+import { LanguageSwitch } from "./i18n/LanguageSwitch.tsx";
 import { requireChainProfile } from "../../shared/chains.ts";
 // Khung ứng dụng: header (điều hướng, block hiện tại, ví) và routing theo hash (#/...).
 // Routing theo hash để chạy được trên mọi static hosting mà không cần cấu hình server, và không thêm thư viện router.
@@ -54,8 +56,8 @@ function BlockInfo() {
   const block = useCurrentBlock();
   return (
     <p className="text-xs text-muted" data-testid="current-block">
-      Block hiện tại: <span className="font-semibold">{block?.toString() ?? "…"}</span> (số block,
-      không phải thời gian thực)
+      {M.app.currentBlockLabel} <span className="font-semibold">{block?.toString() ?? "…"}</span>{" "}
+      {M.app.currentBlockNote}
     </p>
   );
 }
@@ -101,7 +103,7 @@ export function App() {
   ) : route.name === "wallet" ? (
     <WalletDashboard />
   ) : (
-    <Notice tone="error">Không có trang này.</Notice>
+    <Notice tone="error">{M.app.notFound}</Notice>
   );
 
   return (
@@ -109,25 +111,28 @@ export function App() {
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <a href="#/" className="text-lg font-bold text-ink">
-              GovVote
-            </a>
+            <div className="flex items-center gap-3">
+              <a href="#/" className="text-lg font-bold text-ink">
+                GovVote
+              </a>
+              <LanguageSwitch />
+            </div>
             <BlockInfo />
           </div>
-          <nav className="flex flex-wrap gap-1" aria-label="Điều hướng chính">
+          <nav className="flex flex-wrap gap-1" aria-label={M.app.mainNav}>
             <NavLink href="#/" active={["list", "detail", "v2detail"].includes(route.name)}>
-              Proposal
+              {M.app.navProposals}
             </NavLink>
             <NavLink href="#/create" active={route.name === "create"}>
-              Tạo proposal
+              {M.app.navCreate}
             </NavLink>
             {cfg.v2 && (
               <NavLink href="#/treasury" active={route.name === "treasury"}>
-                Quỹ
+                {M.app.navTreasury}
               </NavLink>
             )}
             <NavLink href="#/wallet" active={route.name === "wallet"}>
-              Ví của tôi
+              {M.app.navWallet}
             </NavLink>
           </nav>
           <ConnectBar />
@@ -136,11 +141,10 @@ export function App() {
       <main className="mx-auto max-w-5xl px-4 py-6">
         {archived && (
           <div className="mb-4" data-testid="v1-archive">
-            <Notice title="Bản lưu trữ v1">
-              Contract cũ chỉ ghi nhận ý kiến, không chi tiền và không có phiếu Abstain. Kết quả vẫn
-              xem và xác minh được.{" "}
+            <Notice title={M.app.archiveTitle}>
+              {M.app.archiveText}{" "}
               <a className="font-semibold text-link underline" href="#/">
-                Về proposal hiện tại
+                {M.app.archiveBack}
               </a>
             </Notice>
           </div>
@@ -157,7 +161,7 @@ export function App() {
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-muted">
         GovVote v{version} · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp,{" "}
-        {cfg.v2 ? "kết quả thực thi qua timelock." : "không tự thực thi kết quả."}
+        {cfg.v2 ? M.app.footerV2 : M.app.footerV1}
       </footer>
     </div>
   );

@@ -10,6 +10,29 @@
 
 Phần còn lại của tài liệu được viết lúc chuẩn bị, trước khi deploy. Những chỗ ghi "chưa xác minh" là trạng thái lúc đó.
 
+## RPC dự phòng (đo ngày 26/12/2026)
+
+**Owner tự đặt** ở Settings → Variables and Secrets, cho Preview trước, rồi build lại:
+
+```
+VITE_RPC_FALLBACK_URLS=https://sepolia.gateway.tenderly.co,https://sepolia.drpc.org
+```
+
+`connect-src` trong CSP được sinh từ biến này lúc build, nên không phải sửa header bằng tay.
+
+Đo bằng HTTP chỉ đọc trên contract GovVote v1, một lần, chưa đo từ mạng của người dùng:
+
+| RPC | chainId 11155111 và CORS | `eth_getLogs` lớn nhất | Đọc state theo block hash | Kết luận |
+| --- | --- | --- | --- | --- |
+| `ethereum-sepolia-rpc.publicnode.com` (chính) | đạt | 10.000 block đạt | được | giữ làm RPC chính |
+| `sepolia.gateway.tenderly.co` | đạt | tối đa 1.400 block | được | dự phòng thứ nhất |
+| `sepolia.drpc.org` | đạt | tối đa 100 block | được | dự phòng thứ hai |
+| `eth-sepolia.api.onfinality.io/public` | chainId đạt, preflight bị 429 | có lúc đạt, có lúc 429 | có lúc 429 | không dùng: giới hạn tốc độ |
+
+**Giới hạn khi đang chạy bằng RPC dự phòng:** danh sách, chi tiết proposal và số phiếu vẫn đọc được. Những việc cần log theo khoảng 10.000 block thì không: trang Verify báo `RPC_ERROR` (không bao giờ báo `VERIFIED`), và trang v2 không tải được mô tả proposal.
+
+Đã kiểm trong Chromium với bản build cấu hình Sepolia v1: chặn publicnode (rồi chặn thêm tenderly) thì web vẫn hiện 2 proposal và không có vi phạm CSP. Chưa kiểm trên `govvote.pages.dev`.
+
 ## Ghi chép lúc chuẩn bị
 
 PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, kết nối tài khoản, gọi API Cloudflare hoặc deploy. Dashboard, domain, chứng chỉ TLS và MetaMask thật **chưa xác minh**; chỉ Owner thực hiện E2/F1 sau duyệt. Contract đã có trên Sepolia từ 23/12/2026; địa chỉ và kết quả thử RPC công khai ở [sepolia-deployment.md](sepolia-deployment.md).

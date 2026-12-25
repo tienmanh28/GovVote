@@ -1,4 +1,5 @@
 // Đọc Governor, Timelock và quỹ. Mọi lệnh đọc của một màn hình dùng chung MỘT block, giống các trang v1.
+import { vi } from "../../i18n/vi.ts";
 import { useQueries } from "@tanstack/react-query";
 import { useBlock, usePublicClient, useBalance, useReadContracts } from "wagmi";
 import {
@@ -137,13 +138,13 @@ export async function findDescription(
     const text = logs.find((l) => l.args.proposalId === p.id)?.args.description;
     if (text !== undefined) {
       if (keccak256(stringToBytes(text)) !== p.descriptionHash)
-        throw new Error("Mô tả RPC trả về không khớp mã băm trong contract.");
+        throw new Error(vi.detailV2.descriptionMismatch);
       return text;
     }
     if (fromBlock === 0n) break;
     toBlock = fromBlock - 1n;
   }
-  throw new Error("Không tìm thấy event ProposalCreated của proposal này.");
+  throw new Error(vi.detailV2.descriptionMissing);
 }
 
 /** Mô tả không bao giờ đổi nên mỗi proposal chỉ đọc một lần trong phiên. */

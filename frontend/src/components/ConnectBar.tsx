@@ -1,16 +1,18 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
+import { M, getLang } from "../i18n/index.ts";
 import { requireChainProfile } from "../../../shared/chains.ts";
 // Thanh trạng thái ví: 4 trường hợp được hiển thị rõ ràng.
 //   a. Điện thoại/máy tính bảng không có window.ethereum → hướng dẫn mở trang trong trình duyệt của app MetaMask.
 //   b. Máy tính không có window.ethereum → hướng dẫn cài MetaMask.
 //   c. Ví đang ở chain khác → nút chuyển mạng. wagmi gọi wallet_switchEthereumChain; nếu ví chưa biết
 //      chain (lỗi 4902) thì gọi wallet_addEthereumChain với thông tin chain trong config.ts rồi chuyển.
-//   d. Chưa kết nối → nút "Kết nối MetaMask"; đã kết nối → địa chỉ ví.
+//   d. Chưa kết nối → nút "Kết nối MetaMask"; có từ hai ví công bố qua EIP-6963 → danh sách để chọn;
+//      đã kết nối → địa chỉ ví.
 import { useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { useAppConfig, useWallet } from "../appContext.ts";
 import { toUserMessage } from "../errors.ts";
 import { shortAddress } from "../lib/format.ts";
-import { classifyWalletEnv, metaMaskDeepLink } from "../lib/walletEnv.ts";
+import { classifyWalletEnv, metaMaskDeepLink, walletChoices } from "../lib/walletEnv.ts";
 import { Button, Notice } from "./ui.tsx";
 
 export function ConnectBar() {
@@ -21,39 +23,41 @@ export function ConnectBar() {
   const { disconnect } = useDisconnect();
   const { switchChain, isPending: switching, error: switchError } = useSwitchChain();
 
+  const choices = walletChoices(connectors);
+  // Có ví chỉ công bố qua EIP-6963 mà không đặt window.ethereum.
+  const announced = choices.some((connector) => connector.id !== "injected");
   const env = classifyWalletEnv(
-    typeof window !== "undefined" &&
-      typeof (window as { ethereum?: unknown }).ethereum !== "undefined",
+    announced ||
+      (typeof window !== "undefined" &&
+        typeof (window as { ethereum?: unknown }).ethereum !== "undefined"),
     navigator.userAgent,
     navigator.maxTouchPoints ?? 0,
   );
 
   if (env === "mobile-no-wallet") {
-    const link = metaMaskDeepLink(window.location.host, window.location.pathname);
+    const link = metaMaskDeepLink(window.location.href, getLang());
     return (
       <div data-testid="wallet-mobile-guide">
         {/* Gọn để đề xuất nằm ngay màn hình đầu; các bước chi tiết chỉ mở khi cần. */}
-        <Notice tone="warn" title="Trình duyệt này không có ví">
-          <p>Bạn vẫn xem và xác minh được mọi proposal. Muốn bỏ phiếu thì mở bằng app MetaMask.</p>
+        <Notice tone="warn" title={M.wallet.mobileTitle}>
+          <p>{M.wallet.mobileText}</p>
           <div className="-mb-2 flex flex-wrap gap-x-6">
             <a
               className="inline-flex min-h-11 items-center font-semibold text-link underline"
               href={link}
             >
-              Mở trong app MetaMask
+              {M.wallet.openInApp}
             </a>
             <details className="open:basis-full">
               <summary className="flex min-h-11 cursor-pointer items-center underline">
-                Cách mở thủ công
+                {M.wallet.manual}
               </summary>
               <ol className="list-decimal space-y-1 pl-5">
-                <li>Cài và mở ứng dụng MetaMask.</li>
-                <li>Vào mục Trình duyệt (Browser) bên trong ứng dụng MetaMask.</li>
-                <li>Mở lại địa chỉ trang này trong trình duyệt đó.</li>
+                {M.wallet.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
               </ol>
-              <p className="my-2 text-xs">
-                Safari và Chrome trên điện thoại, máy tính bảng không kết nối được MetaMask.
-              </p>
+              <p className="my-2 text-xs">{M.wallet.mobileNote}</p>
             </details>
           </div>
         </Notice>
@@ -64,9 +68,9 @@ export function ConnectBar() {
   if (env === "desktop-no-wallet") {
     return (
       <div data-testid="wallet-desktop-guide">
-        <Notice tone="warn" title="Chưa phát hiện MetaMask">
+        <Notice tone="warn" title={M.wallet.desktopTitle}>
           <p>
-            Cài tiện ích MetaMask cho trình duyệt tại{" "}
+            {M.wallet.desktopBefore}{" "}
             <a
               className="font-semibold underline"
               href="https://metamask.io/download/"
@@ -75,7 +79,7 @@ export function ConnectBar() {
             >
               metamask.io/download
             </a>{" "}
-            rồi tải lại trang. Bạn vẫn xem được proposal mà không cần ví.
+            {M.wallet.desktopAfter}
           </p>
         </Notice>
       </div>
@@ -83,15 +87,24 @@ export function ConnectBar() {
   }
 
   if (!isConnected) {
-    const connector = connectors[0];
+    const many = choices.length > 1;
     return (
       <div className="flex flex-wrap items-center gap-3" data-testid="wallet-disconnected">
-        <Button
-          disabled={!connector || connecting}
-          onClick={() => connector && connect({ connector, chainId: cfg.chainId })}
-        >
-          {connecting ? "Đang kết nối…" : "Kết nối MetaMask"}
-        </Button>
+        {many && <span className="text-sm">{M.wallet.choose}</span>}
+        {choices.length === 0 && <Button disabled>{M.wallet.connect}</Button>}
+        {choices.map((connector) => (
+          <Button
+            key={connector.uid}
+            disabled={connecting}
+            onClick={() => connect({ connector, chainId: cfg.chainId })}
+          >
+            {connecting
+              ? M.wallet.connecting
+              : connector.id === "injected"
+                ? M.wallet.connect
+                : M.wallet.connectWith(connector.name)}
+          </Button>
+        ))}
         {connectError && <Notice tone="error">{toUserMessage(connectError)}</Notice>}
       </div>
     );
@@ -108,23 +121,19 @@ export function ConnectBar() {
           {address ? shortAddress(address) : ""}
         </span>
         <Button variant="secondary" onClick={() => disconnect()}>
-          Ngắt kết nối
+          {M.wallet.disconnect}
         </Button>
       </div>
       {wrongChain && (
         <div data-testid="wrong-chain">
-          <Notice tone="error" title="Ví đang ở sai mạng">
-            <p>
-              Ví đang ở chainId {String(chainId)}, trang này cần {profile.displayName} (chainId{" "}
-              {cfg.chainId}
-              ). Đọc dữ liệu vẫn được, nhưng không gửi giao dịch được cho tới khi chuyển mạng.
-            </p>
+          <Notice tone="error" title={M.wallet.wrongTitle}>
+            <p>{M.wallet.wrongText(String(chainId), profile.displayName, cfg.chainId)}</p>
             <Button
               className="mt-2"
               disabled={switching}
               onClick={() => switchChain({ chainId: cfg.chainId })}
             >
-              {switching ? "Đang chuyển…" : `Chuyển sang mạng ${profile.name} (${profile.chainId})`}
+              {switching ? M.wallet.switching : M.wallet.switchTo(profile.name, profile.chainId)}
             </Button>
             {switchError && <p className="mt-2">{toUserMessage(switchError)}</p>}
           </Notice>

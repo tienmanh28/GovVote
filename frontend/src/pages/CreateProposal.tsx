@@ -1,4 +1,5 @@
 // Nhãn và chính sách mạng lấy từ profile chung để không gắn nhãn local cho testnet.
+import { M } from "../i18n/index.ts";
 import { requireChainProfile } from "../../../shared/chains.ts";
 import { useFreshness, DataFreshness } from "../lib/freshness.tsx";
 import { ReadError } from "../components/ReadError.tsx";
@@ -110,14 +111,17 @@ export function CreateProposal() {
     view.eligibility >= threshold.data;
 
   let blockReason: string | null = null;
-  if (!isConnected) blockReason = "Kết nối ví để tạo proposal.";
-  else if (!canWrite)
-    blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
+  if (!isConnected) blockReason = M.common.connectToCreate;
+  else if (!canWrite) blockReason = M.common.wrongNetwork(profile.name, profile.chainId);
   else if (view?.eligibility === undefined || threshold.data === undefined)
-    blockReason = "Đang tải voting power…";
+    blockReason = M.common.loadingPower;
   else if (!enoughPower)
-    blockReason = `Voting power tại block trước (${previousBlock?.toString() ?? "…"}) là ${formatGov(view.eligibility)}, cần tối thiểu ${formatGov(threshold.data)}. Nếu vừa delegate hoặc nhận quyền, hãy đợi block mới.`;
-  else if (!limitsReady) blockReason = "Đang tải giới hạn độ dài…";
+    blockReason = M.common.notEnoughPower(
+      previousBlock?.toString() ?? "…",
+      formatGov(view.eligibility),
+      formatGov(threshold.data),
+    );
+  else if (!limitsReady) blockReason = M.create.loadingLimits;
   else if (!check.ok) blockReason = check.titleError ?? check.descriptionError;
 
   const submit = () =>
@@ -151,39 +155,43 @@ export function CreateProposal() {
       className={`text-xs ${max !== undefined && bytes > Number(max) ? "font-semibold text-danger" : "text-muted"}`}
       data-testid={testId}
     >
-      {bytes}/{max?.toString() ?? "…"} byte
+      {bytes}/{max?.toString() ?? "…"} {M.common.bytes}
     </span>
   );
 
   return (
     <div className="space-y-4">
       {stamp}
-      <h1 className="text-xl font-bold sm:text-2xl">Tạo proposal</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{M.app.navCreate}</h1>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Stat
-          label="Ngưỡng tạo proposal"
+          label={M.common.threshold}
           tint="amber"
           value={threshold.data !== undefined ? formatGov(threshold.data) : "…"}
-          hint="Đọc từ proposalThreshold() của contract."
+          hint={M.create.thresholdHint}
         />
         <Stat
-          label={`Voting power hiện tại của ví (block ${block?.toString() ?? "…"})`}
+          label={M.create.currentPower(block?.toString() ?? "…")}
           value={
-            address ? (view?.votes !== undefined ? formatGov(view.votes) : "…") : "Chưa kết nối ví"
+            address
+              ? view?.votes !== undefined
+                ? formatGov(view.votes)
+                : "…"
+              : M.common.notConnected
           }
-          hint="getVotes(ví) chỉ tham khảo hiện tại; gate dùng quyền tại block trước, không phải số dư."
+          hint={M.create.currentPowerHint}
           testId="current-votes"
         />
         <Stat
-          label={`Quyền tạo proposal tại block trước (${previousBlock?.toString() ?? "…"})`}
+          label={M.create.eligibility(previousBlock?.toString() ?? "…")}
           value={
             address
               ? view?.eligibility !== undefined
                 ? formatGov(view.eligibility)
                 : "…"
-              : "Chưa kết nối ví"
+              : M.common.notConnected
           }
-          hint="getPastVotes(ví, B−1) tại block B, cùng quy tắc với simulation."
+          hint={M.create.eligibilityHint}
           testId="proposal-eligibility-votes"
           tint="teal"
         />
@@ -199,7 +207,7 @@ export function CreateProposal() {
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="title" className="text-sm font-semibold">
-                Tiêu đề (1–{maxTitle.data?.toString() ?? "…"} byte UTF-8)
+                {M.create.titleLabel(maxTitle.data?.toString() ?? "…")}
               </label>
               {counter(check.titleBytes, maxTitle.data, "title-bytes")}
             </div>
@@ -217,7 +225,7 @@ export function CreateProposal() {
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="description" className="text-sm font-semibold">
-                Mô tả (tối đa {maxDesc.data?.toString() ?? "…"} byte UTF-8)
+                {M.create.descriptionLabel(maxDesc.data?.toString() ?? "…")}
               </label>
               {counter(check.descriptionBytes, maxDesc.data, "description-bytes")}
             </div>
@@ -232,12 +240,9 @@ export function CreateProposal() {
               <p className="mt-1 text-sm text-danger">{check.descriptionError}</p>
             )}
           </div>
-          <p className="text-xs text-muted">
-            Byte được đếm bằng TextEncoder, giống cách contract đếm. Chữ có dấu tiếng Việt chiếm 2–3
-            byte mỗi ký tự, emoji chiếm 4 byte trở lên.
-          </p>
+          <p className="text-xs text-muted">{M.create.byteNote}</p>
           <Button type="submit" className="w-full sm:w-auto" disabled={!!blockReason || isBusy(tx)}>
-            Gửi proposal
+            {M.create.submit}
           </Button>
           {blockReason && (
             <p className="text-sm text-muted" data-testid="create-blocked-reason">
@@ -248,13 +253,13 @@ export function CreateProposal() {
         <div className="mt-3 space-y-2">
           <TxStatusView state={tx} />
           {tx.status === "SUCCESS" && createdId !== null && (
-            <Notice title="Đã tạo proposal">
+            <Notice title={M.common.created}>
               <a
                 className="font-semibold underline"
                 href={`#/proposal/${createdId}`}
                 data-testid="created-link"
               >
-                Xem proposal #{createdId.toString()}
+                {M.common.viewProposal(createdId.toString())}
               </a>
             </Notice>
           )}

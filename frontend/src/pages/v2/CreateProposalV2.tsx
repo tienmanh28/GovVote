@@ -1,5 +1,6 @@
 // Tạo proposal chi quỹ theo hai mẫu: gửi GOV hoặc gửi ETH. Web tự thêm đuôi #proposer vào mô tả.
 // Contract kiểm quyền ở block TRƯỚC block chứa giao dịch, nên trang cũng đọc đúng mốc đó.
+import { M, getLang } from "../../i18n/index.ts";
 import { useState } from "react";
 import { useConfig, useReadContract } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -19,7 +20,7 @@ import { useCurrentBlock } from "../../lib/useCurrentBlock.ts";
 import { useTx } from "../../lib/useTx.ts";
 import { governorWriteAbi } from "../../lib/v2/abi.ts";
 import { buildTransfer, checkRecipient, type Asset } from "../../lib/v2/actions.ts";
-import { parseAmount } from "../../lib/v2/amount.ts";
+import { parseAmount, retypeAmount } from "../../lib/v2/amount.ts";
 import {
   MAX_BODY_BYTES,
   MAX_TITLE_BYTES,
@@ -40,7 +41,12 @@ export function CreateProposalV2() {
   const latest = useCurrentBlock();
   const [asset, setAsset] = useState<Asset>("GOV");
   const [recipient, setRecipient] = useState("");
-  const [amountText, setAmount] = useState("");
+  // Nhớ cả ngôn ngữ lúc gõ: dấu chấm và phẩy đổi nghĩa giữa tiếng Việt và tiếng Anh.
+  const [typed, setTyped] = useState({ text: "", lang: getLang() });
+  if (typed.lang !== getLang())
+    setTyped({ text: retypeAmount(typed.text, typed.lang, getLang()), lang: getLang() });
+  const amountText = typed.text;
+  const setAmount = (text: string) => setTyped({ text, lang: getLang() });
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [createdId, setCreatedId] = useState<bigint | null>(null);
@@ -90,16 +96,18 @@ export function CreateProposalV2() {
   const available = asset === "GOV" ? view.s.treasuryGov : view.eth;
 
   let blockReason: string | null = null;
-  if (!isConnected) blockReason = "Kết nối ví để tạo proposal.";
-  else if (!canWrite)
-    blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
-  else if (view.power === undefined) blockReason = "Đang tải voting power…";
+  if (!isConnected) blockReason = M.common.connectToCreate;
+  else if (!canWrite) blockReason = M.common.wrongNetwork(profile.name, profile.chainId);
+  else if (view.power === undefined) blockReason = M.common.loadingPower;
   else if (view.power < view.s.threshold)
-    blockReason = `Voting power tại block trước (${view.previous}) là ${formatGov(view.power)}, cần tối thiểu ${formatGov(view.s.threshold)}. Nếu vừa delegate hoặc nhận quyền, hãy đợi block mới.`;
+    blockReason = M.common.notEnoughPower(
+      String(view.previous),
+      formatGov(view.power),
+      formatGov(view.s.threshold),
+    );
   else if ("error" in to) blockReason = to.error;
-  else if (amount === null)
-    blockReason = "Nhập số tiền, ví dụ 5.000 hoặc 0,01 (dấu phẩy là phần thập phân).";
-  else if (amount === 0n) blockReason = "Số tiền phải lớn hơn 0.";
+  else if (amount === null) blockReason = M.createV2.enterAmount;
+  else if (amount === 0n) blockReason = M.createV2.positive;
   else if (!text.ok) blockReason = text.titleError ?? text.descriptionError;
 
   const submit = () =>
@@ -136,24 +144,24 @@ export function CreateProposalV2() {
       className={`text-xs ${bytes > max ? "font-semibold text-danger" : "text-muted"}`}
       data-testid={testId}
     >
-      {bytes}/{max} byte
+      {bytes}/{max} {M.common.bytes}
     </span>
   );
 
   return (
     <div className="space-y-4">
       {stamp}
-      <h1 className="text-xl font-bold sm:text-2xl">Tạo proposal chi quỹ</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{M.createV2.heading}</h1>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="GOV trong quỹ" value={formatGov(view.s.treasuryGov)} />
-        <Stat label="ETH trong quỹ" value={formatAmount(view.eth, "ETH")} tint="teal" />
-        <Stat label="Ngưỡng tạo proposal" tint="amber" value={formatGov(view.s.threshold)} />
+        <Stat label={M.common.treasuryGov} value={formatGov(view.s.treasuryGov)} />
+        <Stat label={M.common.treasuryEth} value={formatAmount(view.eth, "ETH")} tint="teal" />
+        <Stat label={M.common.threshold} tint="amber" value={formatGov(view.s.threshold)} />
         <Stat
-          label="Voting power của ví"
+          label={M.createV2.walletPower}
           value={
-            view.power !== undefined ? formatGov(view.power) : address ? "…" : "Chưa kết nối ví"
+            view.power !== undefined ? formatGov(view.power) : address ? "…" : M.common.notConnected
           }
-          hint={`Tại block trước (${view.previous ?? "…"}), đúng mốc contract sẽ kiểm.`}
+          hint={M.createV2.walletPowerHint(String(view.previous ?? "…"))}
           testId="proposal-eligibility-votes"
         />
       </div>
@@ -166,7 +174,7 @@ export function CreateProposalV2() {
           }}
         >
           <fieldset>
-            <legend className="text-sm font-semibold">Chi từ quỹ</legend>
+            <legend className="text-sm font-semibold">{M.createV2.source}</legend>
             <div className="mt-2 grid grid-cols-2 gap-3 sm:max-w-md">
               {(["GOV", "ETH"] as const).map((value) => (
                 <label
@@ -184,7 +192,7 @@ export function CreateProposalV2() {
                     checked={asset === value}
                     onChange={() => setAsset(value)}
                   />
-                  Gửi {value}
+                  {M.createV2.send(value)}
                 </label>
               ))}
             </div>
@@ -192,7 +200,7 @@ export function CreateProposalV2() {
           <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
             <div>
               <label htmlFor="recipient" className="text-sm font-semibold">
-                Địa chỉ người nhận
+                {M.createV2.recipient}
               </label>
               <input
                 id="recipient"
@@ -207,34 +215,29 @@ export function CreateProposalV2() {
             </div>
             <div>
               <label htmlFor="amount" className="text-sm font-semibold">
-                Số {asset}
+                {M.createV2.amount(asset)}
               </label>
               <input
                 id="amount"
                 className={`${FIELD} min-h-11`}
                 inputMode="decimal"
-                placeholder={asset === "GOV" ? "5.000" : "0,01"}
+                placeholder={asset === "GOV" ? M.createV2.exampleGov : M.createV2.exampleEth}
                 value={amountText}
                 onChange={(e) => setAmount(e.target.value)}
                 autoComplete="off"
               />
               {amountText && amount === null && (
-                <p className="mt-1 text-sm text-danger">
-                  Số không hợp lệ. Dấu chấm tách hàng nghìn, dấu phẩy là phần thập phân.
-                </p>
+                <p className="mt-1 text-sm text-danger">{M.createV2.badAmount}</p>
               )}
             </div>
           </div>
           {amount !== null && amount > available && (
-            <Notice tone="warn">
-              Quỹ đang có {formatAmount(available, asset)}, ít hơn số bạn đề nghị. Proposal vẫn tạo
-              được, nhưng chỉ thực thi được khi quỹ đủ tiền.
-            </Notice>
+            <Notice tone="warn">{M.createV2.overBudget(formatAmount(available, asset))}</Notice>
           )}
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="title" className="text-sm font-semibold">
-                Tiêu đề
+                {M.createV2.title}
               </label>
               {counter(text.titleBytes, MAX_TITLE_BYTES, "title-bytes")}
             </div>
@@ -252,7 +255,7 @@ export function CreateProposalV2() {
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="body" className="text-sm font-semibold">
-                Lý do chi
+                {M.createV2.reason}
               </label>
               {counter(text.descriptionBytes, MAX_BODY_BYTES, "description-bytes")}
             </div>
@@ -269,33 +272,30 @@ export function CreateProposalV2() {
           </div>
           {action && (
             <div className="tile tile-violet rounded-xl p-4" data-testid="action-preview">
-              <p className="mb-2 text-sm text-muted">Nếu proposal thông qua, contract sẽ:</p>
+              <p className="mb-2 text-sm text-muted">{M.common.willDo}</p>
               <ActionList actions={[action]} />
             </div>
           )}
           <Button type="submit" className="w-full sm:w-auto" disabled={!!blockReason || isBusy(tx)}>
-            Tạo proposal
+            {M.app.navCreate}
           </Button>
           {blockReason && (
             <p className="text-sm text-muted" data-testid="create-blocked-reason">
               {blockReason}
             </p>
           )}
-          <p className="text-xs text-muted">
-            Số tiền và người nhận bị khóa ngay khi tạo, không sửa được. Địa chỉ ví của bạn được ghi
-            vào cuối mô tả để ví khác không chép proposal và gửi trước.
-          </p>
+          <p className="text-xs text-muted">{M.createV2.locked}</p>
         </form>
         <div className="mt-3 space-y-2">
           <TxStatusView state={tx} />
           {tx.status === "SUCCESS" && createdId !== null && (
-            <Notice title="Đã tạo proposal">
+            <Notice title={M.common.created}>
               <a
                 className="font-semibold text-link underline"
                 href={`#/v2/proposal/${createdId}`}
                 data-testid="created-link"
               >
-                Xem proposal #{createdId.toString()}
+                {M.common.viewProposal(createdId.toString())}
               </a>
             </Notice>
           )}

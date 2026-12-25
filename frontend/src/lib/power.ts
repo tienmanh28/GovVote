@@ -1,4 +1,5 @@
 // Tách ba khái niệm hay bị nhầm (đặc tả mục 2.1, 5.1): số dư, voting power hiện tại, người được ủy quyền.
+import { M } from "../i18n/index.ts";
 import { zeroAddress, type Address } from "viem";
 import { formatGov, shortAddress } from "./format.ts";
 
@@ -14,7 +15,7 @@ export type VotingPowerSummary = {
   delegation: Delegation;
   /** Phần voting power đến từ ví khác delegate cho ví này. */
   receivedFromOthers: bigint;
-  /** Giải thích bằng tiếng Việt, hiển thị trực tiếp trên dashboard. */
+  /** Giải thích theo ngôn ngữ đang chọn, hiển thị trực tiếp trên dashboard. */
   notes: string[];
 };
 
@@ -36,26 +37,16 @@ export function summarizeVotingPower(
 
   const notes: string[] = [];
   if (delegation === "none") {
-    notes.push(
-      `Ví giữ ${formatGov(balance)} nhưng CHƯA delegate, nên số GOV này chưa tạo voting power. Hãy delegate cho chính mình (hoặc cho người khác) để phiếu được tính từ các proposal có snapshot sau thời điểm đó.`,
-    );
+    notes.push(M.dashboard.noteNone(formatGov(balance)));
   } else if (delegation === "self") {
-    notes.push(
-      `Ví đã tự delegate: ${formatGov(balance)} số dư của ví được tính vào voting power của chính ví.`,
-    );
+    notes.push(M.dashboard.noteSelf(formatGov(balance)));
   } else {
-    notes.push(
-      `Ví đã ủy quyền cho ${shortAddress(delegatee)}: số dư ${formatGov(balance)} vẫn thuộc về ví, nhưng quyền biểu quyết của số dư đó nằm ở người được ủy quyền.`,
-    );
+    notes.push(M.dashboard.noteOther(shortAddress(delegatee), formatGov(balance)));
   }
   if (receivedFromOthers > 0n) {
-    notes.push(
-      `Ví đang nhận ${formatGov(receivedFromOthers)} voting power do ví khác delegate cho.`,
-    );
+    notes.push(M.dashboard.noteReceived(formatGov(receivedFromOthers)));
   }
-  notes.push(
-    "Voting power dùng để bỏ phiếu cho một proposal là giá trị tại block snapshot của proposal đó, không phải giá trị hiện tại.",
-  );
+  notes.push(M.dashboard.noteSnapshot);
   return {
     balance,
     votes,

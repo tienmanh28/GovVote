@@ -1,5 +1,6 @@
 // Nộp hộ một phiếu đã ký. Contract là nơi quyết định chữ ký đúng hay sai: trang gọi thử castVoteBySig trước khi
 // cho bấm nút, nên người nộp không mất gas vì một phiếu hỏng.
+import { M } from "../../i18n/index.ts";
 import { useState } from "react";
 import { useConfig, useSimulateContract } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -18,7 +19,7 @@ import { isBusy } from "../../lib/txMachine.ts";
 import { useCurrentBlock } from "../../lib/useCurrentBlock.ts";
 import { useTx } from "../../lib/useTx.ts";
 import { governorWriteAbi } from "../../lib/v2/abi.ts";
-import { SUPPORT_LABELS, decodeBallot, type SignedBallot } from "../../lib/v2/ballot.ts";
+import { decodeBallot, supportLabel, type SignedBallot } from "../../lib/v2/ballot.ts";
 import { useDescriptions, useProposals } from "../../lib/v2/useGovernor.ts";
 
 export function SubmitBallot({ code }: { code: string }) {
@@ -29,16 +30,16 @@ export function SubmitBallot({ code }: { code: string }) {
   const problem = !text.trim()
     ? null
     : !ballot
-      ? "Mã phiếu bị thiếu hoặc sai. Hãy chép lại cả đường link."
+      ? M.ballot.badCode
       : ballot.chainId !== cfg.chainId || ballot.governor !== governor
-        ? "Phiếu này ký cho một mạng hoặc một contract khác, không nộp ở đây được."
+        ? M.ballot.otherChain
         : null;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold sm:text-2xl">Nộp phiếu đã ký</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{M.ballot.heading}</h1>
       <Card>
         <label htmlFor="ballot-code" className="text-sm font-semibold">
-          Link hoặc mã phiếu
+          {M.ballot.codeLabel}
         </label>
         <textarea
           id="ballot-code"
@@ -53,10 +54,7 @@ export function SubmitBallot({ code }: { code: string }) {
             {problem}
           </p>
         )}
-        <p className="mt-2 text-xs text-muted">
-          Bạn chỉ trả gas. Phiếu tính cho ví đã ký, không tính cho ví của bạn, và bạn không sửa được
-          lựa chọn trên phiếu.
-        </p>
+        <p className="mt-2 text-xs text-muted">{M.ballot.gasNote}</p>
       </Card>
       {ballot && !problem && <BallotCard key={ballot.signature} ballot={ballot} />}
     </div>
@@ -98,7 +96,7 @@ function BallotCard({ ballot }: { ballot: SignedBallot }) {
   const failed = reads.find((r) => r.error);
   return (
     <Card>
-      <h2 className="font-semibold">Nội dung phiếu</h2>
+      <h2 className="font-semibold">{M.ballot.content}</h2>
       <dl className="mt-3 space-y-3 text-sm">
         <div>
           <dt className="text-muted">Proposal</dt>
@@ -109,13 +107,13 @@ function BallotCard({ ballot }: { ballot: SignedBallot }) {
           </dd>
         </div>
         <div>
-          <dt className="text-muted">Lựa chọn</dt>
+          <dt className="text-muted">{M.ballot.choice}</dt>
           <dd className="text-lg font-semibold text-ink" data-testid="ballot-support">
-            {SUPPORT_LABELS[ballot.support]}
+            {supportLabel(ballot.support)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted">Ví đã ký</dt>
+          <dt className="text-muted">{M.ballot.voter}</dt>
           <dd data-testid="ballot-voter">
             <ExplorerValue kind="address" value={ballot.voter} />
           </dd>
@@ -123,7 +121,7 @@ function BallotCard({ ballot }: { ballot: SignedBallot }) {
       </dl>
       {proposal && (
         <div className="mt-4 border-t border-line pt-4">
-          <p className="mb-2 text-sm text-muted">Nếu proposal thông qua, contract sẽ:</p>
+          <p className="mb-2 text-sm text-muted">{M.common.willDo}</p>
           <ActionList actions={proposal.actions} />
         </div>
       )}
@@ -133,25 +131,25 @@ function BallotCard({ ballot }: { ballot: SignedBallot }) {
           !isBusy(tx) &&
           (check.error ? (
             <div data-testid="ballot-invalid">
-              <Notice tone="error" title="Phiếu này không nộp được">
+              <Notice tone="error" title={M.ballot.invalid}>
                 {toUserMessage(check.error)}
               </Notice>
             </div>
           ) : check.data ? (
             <p className="text-sm text-success" data-testid="ballot-valid">
-              ✓ Contract chấp nhận chữ ký này.
+              {M.ballot.valid}
             </p>
           ) : (
-            <Spinner label="Đang kiểm tra chữ ký…" />
+            <Spinner label={M.ballot.checking} />
           ))}
         {!done && (
           <Button disabled={!canWrite || !check.data || isBusy(tx)} onClick={() => void submit()}>
-            Nộp phiếu
+            {M.ballot.submit}
           </Button>
         )}
         {!canWrite && (
           <p className="text-sm text-muted">
-            {isConnected ? "Chuyển ví sang đúng mạng để nộp." : "Kết nối ví để nộp."}
+            {isConnected ? M.ballot.switchToSubmit : M.ballot.connectToSubmit}
           </p>
         )}
         <TxStatusView state={tx} />

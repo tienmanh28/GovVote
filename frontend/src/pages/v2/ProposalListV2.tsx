@@ -1,4 +1,5 @@
 // Danh sách proposal v2. Dưới 768px là thẻ xếp dọc; từ 768px trở lên là các dòng rộng, cùng một component.
+import { M } from "../../i18n/index.ts";
 import { useState } from "react";
 import { useReadContract } from "wagmi";
 import { governorAbi } from "../../abi/governor.ts";
@@ -14,12 +15,7 @@ import { describeAction } from "../../lib/v2/actions.ts";
 import { matchesV2Filter, V2_STATE_LABELS, type V2Filter } from "../../lib/v2/states.ts";
 import { useDescriptions, useProposals } from "../../lib/v2/useGovernor.ts";
 
-const FILTERS: [V2Filter, string][] = [
-  ["all", "Tất cả"],
-  ["open", "Đang mở"],
-  ["action", "Chờ thực thi"],
-  ["done", "Đã kết thúc"],
-];
+const FILTERS: readonly V2Filter[] = ["all", "open", "action", "done"];
 
 export function ProposalListV2() {
   const cfg = useAppConfig();
@@ -72,17 +68,17 @@ export function ProposalListV2() {
     <div className="space-y-4">
       {stamp}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-bold sm:text-2xl">Proposal chi quỹ</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{M.listV2.heading}</h1>
         <p className="text-sm text-muted" data-testid="proposal-count">
-          Tổng: {n.toString()} proposal
+          {M.common.total(n.toString())}
         </p>
       </div>
       <div
         role="group"
-        aria-label={window.pages > 1n ? "Lọc trong trang này" : "Lọc proposal"}
+        aria-label={window.pages > 1n ? M.listV2.filterPage : M.listV2.filter}
         className="flex flex-wrap gap-2"
       >
-        {FILTERS.map(([value, label]) => (
+        {FILTERS.map((value) => (
           <button
             key={value}
             type="button"
@@ -94,37 +90,35 @@ export function ProposalListV2() {
                 : "bg-field text-body ring-line-strong hover:bg-line"
             }`}
           >
-            {label}
+            {M.listV2[value]}
           </button>
         ))}
       </div>
       {window.pages > 1n && (
-        <div className="flex flex-wrap items-center gap-3" aria-label="Phân trang proposal">
+        <div className="flex flex-wrap items-center gap-3" aria-label={M.common.pagination}>
           <Button disabled={window.page === 0n} onClick={() => setPage(window.page - 1n)}>
-            Trang mới hơn
+            {M.common.newer}
           </Button>
           <span data-testid="page-number">
-            Trang {(window.page + 1n).toString()} / {window.pages.toString()}
+            {M.common.page((window.page + 1n).toString(), window.pages.toString())}
           </span>
           <Button
             disabled={window.page + 1n >= window.pages}
             onClick={() => setPage(window.page + 1n)}
           >
-            Trang cũ hơn
+            {M.common.older}
           </Button>
         </div>
       )}
       {n === 0n && (
-        <Notice title="Chưa có proposal nào">
+        <Notice title={M.common.none}>
           <a className="font-semibold text-link underline" href="#/create">
-            Tạo proposal đầu tiên
+            {M.listV2.createFirst}
           </a>{" "}
-          để đề nghị chi tiền từ quỹ.
+          {M.listV2.createFirstAfter}
         </Notice>
       )}
-      {n > 0n && rows.length === 0 && (
-        <Notice>Không có proposal khớp bộ lọc trong trang này.</Notice>
-      )}
+      {n > 0n && rows.length === 0 && <Notice>{M.common.noMatch}</Notice>}
       <ul className="space-y-3" data-testid="proposal-cards">
         {rows.map((p) => {
           const d = descriptions.get(p.id);
@@ -139,15 +133,15 @@ export function ProposalListV2() {
                       <StateBadge state={p.state} labels={V2_STATE_LABELS} />
                     </div>
                     <p className="mt-2 font-semibold text-ink wrap-anywhere">
-                      {d?.text?.title ?? (d?.error ? "Không đọc được tiêu đề" : "…")}
+                      {d?.text?.title ?? (d?.error ? M.listV2.noTitle : "…")}
                     </p>
                     <p className="mt-1 text-sm wrap-anywhere">
                       {actions[0]?.text}
-                      {actions.length > 1 && ` và ${actions.length - 1} việc khác`}
+                      {actions.length > 1 && M.listV2.others(actions.length - 1)}
                     </p>
                     {actions.some((a) => a.warning) && (
                       <p className="mt-1 text-sm font-semibold text-danger">
-                        Có hành động cần đọc kỹ
+                        {M.listV2.hasWarning}
                       </p>
                     )}
                   </div>
@@ -161,13 +155,13 @@ export function ProposalListV2() {
           );
         })}
       </ul>
-      <p className="text-xs text-muted">Dữ liệu tại block {view.block.toString()}.</p>
+      <p className="text-xs text-muted">{M.common.dataAtBlock(view.block.toString())}</p>
       <p className="flex flex-wrap gap-x-6 text-sm">
         <a href="#/ballot" className="inline-flex min-h-11 items-center text-link underline">
-          Nộp phiếu đã ký
+          {M.listV2.submitBallot}
         </a>
         <a href="#/v1" className="inline-flex min-h-11 items-center text-link underline">
-          Xem proposal của bản v1
+          {M.listV2.seeV1}
         </a>
       </p>
     </div>

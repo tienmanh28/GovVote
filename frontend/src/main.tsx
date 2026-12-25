@@ -3,31 +3,31 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ReliableApp } from "./components/ReliableApp.tsx";
 import { parseEnv } from "./config.ts";
+import { M, initLang, useLang } from "./i18n/index.ts";
+import { LanguageSwitch } from "./i18n/LanguageSwitch.tsx";
 import "./index.css";
 
+initLang();
 const root = createRoot(document.getElementById("root")!);
-const parsed = parseEnv(import.meta.env as Record<string, string | undefined>);
+const env = import.meta.env as Record<string, string | undefined>;
+const parsed = parseEnv(env);
 
-if (!parsed.ok) {
-  root.render(
-    <StrictMode>
-      <main className="mx-auto max-w-2xl p-4" data-testid="config-error">
-        <h1 className="text-xl font-bold">Lỗi cấu hình</h1>
-        <ul className="mt-3 list-disc pl-5 text-sm">
-          {parsed.errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm">
-          Sao chép frontend/.env.example thành .env.local, điền địa chỉ rồi build lại.
-        </p>
-      </main>
-    </StrictMode>,
-  );
-} else {
-  root.render(
-    <StrictMode>
-      <ReliableApp config={parsed.config} />
-    </StrictMode>,
+function ConfigError() {
+  useLang();
+  // Gọi lại parseEnv lúc render để danh sách lỗi theo đúng ngôn ngữ đang chọn.
+  const result = parseEnv(env);
+  return (
+    <main className="mx-auto max-w-2xl p-4" data-testid="config-error">
+      <LanguageSwitch />
+      <h1 className="text-xl font-bold">{M.common.configError}</h1>
+      <ul className="mt-3 list-disc pl-5 text-sm">
+        {!result.ok && result.errors.map((e) => <li key={e}>{e}</li>)}
+      </ul>
+      <p className="mt-3 text-sm">{M.config.hint}</p>
+    </main>
   );
 }
+
+root.render(
+  <StrictMode>{parsed.ok ? <ReliableApp config={parsed.config} /> : <ConfigError />}</StrictMode>,
+);

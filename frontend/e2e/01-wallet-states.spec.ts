@@ -28,7 +28,13 @@ test("điện thoại không có window.ethereum: hướng dẫn mở trong trì
   await expect(guide).toContainText("Trình duyệt này không có ví");
   await expect(guide.getByRole("link")).toHaveAttribute(
     "href",
-    "https://metamask.app.link/dapp/127.0.0.1:4173/",
+    "https://link.metamask.io/dapp/127.0.0.1:4173/?lang=vi#/",
+  );
+  // Đổi route và ngôn ngữ thì link đổi theo.
+  await page.goto("/?lang=en#/verify/1");
+  await expect(guide.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://link.metamask.io/dapp/127.0.0.1:4173/?lang=en#/verify/1",
   );
   await ctx.close();
 });

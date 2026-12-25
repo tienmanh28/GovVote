@@ -1,4 +1,5 @@
 // Lỗi đọc không được biến thành dữ liệu rỗng hoặc spinner vô hạn.
+import { M } from "../i18n/index.ts";
 import { Button, Notice } from "./ui.tsx";
 import { toUserMessage } from "../errors.ts";
 import { BaseError, ContractFunctionRevertedError } from "viem";
@@ -25,7 +26,7 @@ export function ReadError({ queries }: { queries: ReadQuery[] }) {
       </Notice>
     );
   return (
-    <Notice tone="error" title="Không đọc được dữ liệu">
+    <Notice tone="error" title={M.read.failed}>
       {messages.map((message) => (
         <p key={message}>{message}</p>
       ))}
@@ -37,7 +38,7 @@ export function ReadError({ queries }: { queries: ReadQuery[] }) {
           });
         }}
       >
-        Thử lại
+        {M.common.retry}
       </Button>
     </Notice>
   );

@@ -2,7 +2,8 @@
 //   AWAITING_SIGNATURE: đang mô phỏng (simulate) rồi chờ người dùng ký trong ví.
 //   PENDING:            đã có tx hash, chờ receipt bằng waitForTransactionReceipt.
 //   SUCCESS:            receipt status = success, làm mới (invalidate) toàn bộ query để dữ liệu cập nhật.
-//   ERROR:              thông báo tiếng Việt từ errors.ts (hoặc thông báo gốc nếu không nhận ra).
+//   ERROR:              thông báo từ errors.ts, dịch lại khi đổi ngôn ngữ (hoặc thông báo gốc nếu không nhận ra).
+import { M } from "../i18n/index.ts";
 import { useCallback, useReducer, useEffect, useMemo, useRef } from "react";
 import { useAppConfig, useWallet } from "../appContext.ts";
 import { useConfig } from "wagmi";
@@ -73,7 +74,7 @@ export function useTx() {
       } catch (err) {
         if (!active()) return;
         busy.current = false;
-        dispatch({ type: "FAILED", message: toUserMessage(err) });
+        dispatch({ type: "FAILED", message: () => toUserMessage(err) });
         return;
       }
       dispatch({ type: "SIGNED", hash });
@@ -84,7 +85,7 @@ export function useTx() {
         if (receipt.status !== "success") {
           dispatch({
             type: "FAILED",
-            message: `Giao dịch đã vào block ${receipt.blockNumber} nhưng bị revert on-chain (trạng thái có thể đã đổi giữa lúc kiểm tra và lúc giao dịch được đưa vào block).`,
+            message: () => M.tx.reverted(String(receipt.blockNumber)),
           });
           return;
         }
@@ -94,7 +95,7 @@ export function useTx() {
       } catch (err) {
         if (!active()) return;
         busy.current = false;
-        dispatch({ type: "FAILED", message: toUserMessage(err) });
+        dispatch({ type: "FAILED", message: () => toUserMessage(err) });
       }
     },
     [config, queryClient, scope, wallet, cfg.chainId],

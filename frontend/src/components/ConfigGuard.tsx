@@ -1,6 +1,8 @@
 // Chặn hiển thị khi cấu hình sai, thay vì cho trang hiện dữ liệu rỗng gây hiểu nhầm.
 // Kiểm tra theo thứ tự: RPC trả đúng chainId → VITE_GOV_VOTE có bytecode → VITE_GOV_TOKEN có bytecode
 // → GovVote.token() trỏ đúng VITE_GOV_TOKEN.
+import { M } from "../i18n/index.ts";
+import { translate } from "../i18n/shared.ts";
 import { chainProfile, chainError, DEFAULT_CHAIN_PROFILE } from "../../../shared/chains.ts";
 import { ReadError } from "./ReadError.tsx";
 import type { ReactNode } from "react";
@@ -16,8 +18,8 @@ export function ConfigGuard({ children }: { children: ReactNode }) {
   if (!chainProfile(cfg.chainId))
     return (
       <div data-testid="config-error">
-        <Notice tone="error" title="Lỗi cấu hình">
-          {chainError(cfg.chainId)}
+        <Notice tone="error" title={M.common.configError}>
+          {translate(chainError(cfg.chainId))}
         </Notice>
       </div>
     );
@@ -54,7 +56,7 @@ function SupportedConfigGuard({ children }: { children: ReactNode }) {
 
   const fail = (msg: ReactNode) => (
     <div data-testid="config-error">
-      <Notice tone="error" title="Lỗi cấu hình">
+      <Notice tone="error" title={M.common.configError}>
         {msg}
       </Notice>
     </div>
@@ -62,30 +64,27 @@ function SupportedConfigGuard({ children }: { children: ReactNode }) {
 
   const reads = [rpcChain, govCode, tokenCode, tokenOfGov];
   if (reads.some((q) => q.error)) return <ReadError queries={reads} />;
-  if (rpcChain.data === undefined) return <Spinner label="Đang kiểm tra RPC…" />;
+  if (rpcChain.data === undefined) return <Spinner label={M.guard.checkingRpc} />;
   if (rpcChain.data !== cfg.chainId)
-    return fail(
-      <p>
-        RPC {cfg.rpcUrl} trả chainId {rpcChain.data}, cấu hình cần {cfg.chainId}.
-      </p>,
-    );
-  if (govCode.isLoading || tokenCode.isLoading) return <Spinner label="Đang kiểm tra contract…" />;
+    return fail(<p>{M.guard.wrongRpcChain(cfg.rpcUrl, rpcChain.data, cfg.chainId)}</p>);
+  if (govCode.isLoading || tokenCode.isLoading)
+    return <Spinner label={M.common.checkingContracts} />;
   if (!hasGov) {
     return fail(
       <p>
-        Không có bytecode tại VITE_GOV_VOTE ={" "}
-        <span className="font-mono break-all">{cfg.govVote}</span> trên chain {cfg.chainId}. Kiểm
-        tra .env.local
+        {M.guard.noCodeAt("VITE_GOV_VOTE")}{" "}
+        <span className="font-mono break-all">{cfg.govVote}</span>{" "}
+        {M.guard.noCodeOnChain(cfg.chainId)}
         {profile === DEFAULT_CHAIN_PROFILE
-          ? `, hoặc deploy lại nếu ${profile.name} đã được khởi động lại.`
-          : `, địa chỉ phải thuộc deployment ${profile.name} đã kiểm tra.`}
+          ? M.guard.redeploy(profile.name)
+          : M.guard.mustBelong(profile.name)}
       </p>,
     );
   }
   if (!tokenCode.data || tokenCode.data === "0x") {
     return fail(
       <p>
-        Không có bytecode tại VITE_GOV_TOKEN ={" "}
+        {M.guard.noCodeAt("VITE_GOV_TOKEN")}{" "}
         <span className="font-mono break-all">{cfg.govToken}</span>.
       </p>,
     );
@@ -93,11 +92,12 @@ function SupportedConfigGuard({ children }: { children: ReactNode }) {
   if (tokenOfGov.data && tokenOfGov.data.toLowerCase() !== cfg.govToken.toLowerCase()) {
     return fail(
       <p>
-        GovVote.token() = <span className="font-mono break-all">{tokenOfGov.data}</span> khác
-        VITE_GOV_TOKEN = <span className="font-mono break-all">{cfg.govToken}</span>.
+        GovVote.token() = <span className="font-mono break-all">{tokenOfGov.data}</span>{" "}
+        {M.guard.differsFrom} VITE_GOV_TOKEN ={" "}
+        <span className="font-mono break-all">{cfg.govToken}</span>.
       </p>,
     );
   }
-  if (!tokenOfGov.data) return <Spinner label="Đang kiểm tra contract…" />;
+  if (!tokenOfGov.data) return <Spinner label={M.common.checkingContracts} />;
   return <>{children}</>;
 }

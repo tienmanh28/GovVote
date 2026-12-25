@@ -1,4 +1,5 @@
 // Tỉ lệ ba loại phiếu và tiến độ quorum. Quorum đo For + Abstain; thắng khi đủ quorum VÀ For > Against.
+import { M, locale } from "../../i18n/index.ts";
 import { formatGov } from "../../lib/format.ts";
 import { quorumProgress } from "../../lib/proposalList.ts";
 import type { ProposalV2 } from "../../lib/v2/useGovernor.ts";
@@ -29,7 +30,7 @@ export function VoteBar({ votes }: { votes: ProposalV2["votes"] }) {
         {PARTS.map((p) => (
           <li key={p.key} className="inline-flex items-center gap-1.5">
             <span aria-hidden className={`size-2.5 rounded-full ${p.tone}`} />
-            {p.label} {percent(votes[p.key]).toLocaleString("vi-VN")}%
+            {p.label} {percent(votes[p.key]).toLocaleString(locale())}%
           </li>
         ))}
       </ul>
@@ -38,24 +39,23 @@ export function VoteBar({ votes }: { votes: ProposalV2["votes"] }) {
 }
 
 export function QuorumGauge({ votes, quorum }: { votes: ProposalV2["votes"]; quorum?: bigint }) {
-  if (quorum === undefined)
-    return <p className="text-xs text-muted">Quorum: chốt sau block snapshot.</p>;
+  if (quorum === undefined) return <p className="text-xs text-muted">{M.quorum.afterSnapshot}</p>;
   // Governance có thể đặt quorum 0%; khi đó không có mẫu số để tính phần trăm.
-  if (quorum === 0n) return <p className="text-xs text-danger">Quorum đang là 0 GOV.</p>;
+  if (quorum === 0n) return <p className="text-xs text-danger">{M.quorum.zero}</p>;
   const { participation, met, percent, bar } = quorumProgress(votes.for, votes.abstain, quorum);
   return (
     <div className="text-xs text-muted" data-testid="quorum-progress">
       <p className="wrap-anywhere">
         Quorum: {formatGov(participation)} / {formatGov(quorum)} · {percent} ·{" "}
-        <span className="whitespace-nowrap">{met ? "Đã đạt" : "Chưa đạt"}</span>
+        <span className="whitespace-nowrap">{met ? M.quorum.met : M.quorum.unmet}</span>
       </p>
       <div
         role="progressbar"
-        aria-label="Tiến độ quorum"
+        aria-label={M.quorum.progress}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={bar}
-        aria-valuetext={`${percent}, ${met ? "đã đạt" : "chưa đạt"}`}
+        aria-valuetext={`${percent}, ${met ? M.quorum.ariaMet : M.quorum.ariaUnmet}`}
         className="gauge my-1.5 h-2.5 overflow-hidden"
       >
         <div style={{ width: `${bar}%` }} className="gauge-fill" />

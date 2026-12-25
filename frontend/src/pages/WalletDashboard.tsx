@@ -1,3 +1,4 @@
+import { M } from "../i18n/index.ts";
 import { useFreshness, DataFreshness } from "../lib/freshness.tsx";
 import { ReadError } from "../components/ReadError.tsx";
 // Dashboard của ví: hiển thị RIÊNG ba con số hay bị nhầm lẫn và giải thích bằng tiếng Việt:
@@ -73,8 +74,8 @@ export function WalletDashboard() {
   if (!address) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold sm:text-2xl">Ví của tôi</h1>
-        <Notice>Kết nối ví để xem số dư, voting power và người được ủy quyền.</Notice>
+        <h1 className="text-xl font-bold sm:text-2xl">{M.app.navWallet}</h1>
+        <Notice>{M.dashboard.connect}</Notice>
       </div>
     );
   }
@@ -103,48 +104,44 @@ export function WalletDashboard() {
   return (
     <div className="space-y-4">
       {stamp}
-      <h1 className="text-xl font-bold sm:text-2xl">Ví của tôi</h1>
+      <h1 className="text-xl font-bold sm:text-2xl">{M.app.navWallet}</h1>
       <p className="text-sm text-muted break-all">
-        <span className="font-mono">{address}</span> · dữ liệu tại block {view.block.toString()}
+        <span className="font-mono">{address}</span> · {M.dashboard.dataAt(view.block.toString())}
       </p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Stat
-          label="Số dư (balanceOf)"
+          label={M.dashboard.balance}
           value={formatGov(sum.balance)}
-          hint="Lượng GOV ví đang giữ. Có GOV chưa chắc đã vote được."
+          hint={M.dashboard.balanceHint}
           testId="balance"
           tint="amber"
         />
         <Stat
-          label="Voting power hiện tại (getVotes)"
+          label={M.dashboard.votes}
           value={formatGov(sum.votes)}
-          hint="Tổng GOV của mọi ví đã delegate cho ví này, ở block hiện tại."
+          hint={M.dashboard.votesHint}
           testId="votes"
         />
         <Stat
-          label="Người được ủy quyền (delegates)"
+          label={M.dashboard.delegatee}
           value={
             sum.delegation === "none" ? (
-              "Chưa delegate"
+              M.dashboard.noDelegate
             ) : sum.delegation === "self" ? (
-              "Chính ví này"
+              M.dashboard.selfDelegate
             ) : (
               <span className="font-mono" title={view.delegatee}>
                 {shortAddress(view.delegatee)}
               </span>
             )
           }
-          hint={
-            view.delegatee === zeroAddress
-              ? "delegates() trả về địa chỉ 0x000…0."
-              : "Ví nhận quyền biểu quyết của số dư ở trên."
-          }
+          hint={view.delegatee === zeroAddress ? M.dashboard.zeroHint : M.dashboard.delegateeHint}
           testId="delegatee"
           tint="teal"
         />
       </div>
       <Card>
-        <h2 className="font-semibold">Giải thích</h2>
+        <h2 className="font-semibold">{M.dashboard.explain}</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-body">
           {sum.notes.map((n) => (
             <li key={n}>{n}</li>
@@ -152,17 +149,14 @@ export function WalletDashboard() {
         </ul>
       </Card>
       <Card>
-        <h2 className="font-semibold">Delegate cho chính mình</h2>
-        <p className="mt-1 text-sm text-muted">
-          Gọi GovToken.delegate(ví của bạn). Voting power chỉ được tính cho proposal có block
-          snapshot từ sau giao dịch này.
-        </p>
+        <h2 className="font-semibold">{M.dashboard.delegateSelf}</h2>
+        <p className="mt-1 text-sm text-muted">{M.dashboard.delegateText}</p>
         <Button
           className="mt-3 w-full sm:w-auto"
           disabled={!canWrite || isBusy(tx)}
           onClick={() => void delegateSelf()}
         >
-          Delegate cho chính mình
+          {M.dashboard.delegateSelf}
         </Button>
         <div className="mt-3">
           <TxStatusView state={tx} />

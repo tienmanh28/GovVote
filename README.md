@@ -45,7 +45,7 @@ Set `VITE_CHAIN_ID` for the frontend and `GOV_CHAIN_ID` for either CLI mode; bot
 
 ## Screenshots
 
-Taken on the live site with real Sepolia data: the proposal list, then the verify page on a desktop and on an iPhone. The UI is in Vietnamese.
+Taken on the live site with real Sepolia data: the proposal list, then the verify page on a desktop and on an iPhone. The live site (1.0.0) is in Vietnamese; 2.0.0 adds an English version.
 
 <p>
   <img src="docs/screenshots/sepolia-list-desktop.webp" alt="Proposal list with one Succeeded and one Defeated proposal" width="720">

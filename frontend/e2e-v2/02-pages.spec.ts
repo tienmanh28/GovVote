@@ -79,3 +79,26 @@ test("mã phiếu hỏng hoặc của contract khác bị từ chối", async ({
   await page.getByLabel("Link hoặc mã phiếu").fill(other);
   await expect(page.getByRole("alert")).toContainText("một contract khác");
 });
+
+test("bản tiếng Anh: các trang v2 không còn chữ tiếng Việt, không tràn ngang", async ({ page }) => {
+  const vietnamese = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+  await installFakeWallet(page, { account: ACCOUNTS.alice });
+  await connect(page, "#/");
+  // Trang chi tiết proposal không nằm đây: tiêu đề và mô tả là chữ người tạo viết.
+  for (const [hash, ready] of [
+    ["#/treasury", "treasury-gov"],
+    ["#/create", "proposal-eligibility-votes"],
+    ["#/ballot", "lang-ready"],
+  ] as const) {
+    await page.goto(`/?lang=en${hash}`);
+    if (ready === "lang-ready") await expect(page.getByLabel("Ballot link or code")).toBeVisible();
+    else await expect(page.getByTestId(ready)).toBeVisible();
+    await expect(page.locator("#root")).not.toContainText(vietnamese);
+    for (const [, width, height] of VIEWPORTS) {
+      await page.setViewportSize({ width, height });
+      expect(await overflow(page), `${hash} ${width}`).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 360, height: 812 });
+    expect(await overflow(page), `${hash} 360`).toBeLessThanOrEqual(0);
+  }
+});

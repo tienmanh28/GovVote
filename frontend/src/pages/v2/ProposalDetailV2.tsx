@@ -1,5 +1,7 @@
 // Chi tiết proposal v2: việc sẽ chạy, kết quả phiếu, bỏ phiếu, rồi xếp lịch, thực thi hoặc hủy.
 // Mỗi nút chỉ hiện ở đúng trạng thái dùng được nó; contract vẫn là nơi kiểm cuối cùng.
+import { toUserMessage } from "../../errors.ts";
+import { M } from "../../i18n/index.ts";
 import { useState } from "react";
 import { useConfig, useReadContract } from "wagmi";
 import { simulateContract, writeContract } from "wagmi/actions";
@@ -110,7 +112,7 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
   const stamp = <DataFreshness info={freshness} />;
   const back = (
     <a href="#/" className="inline-flex min-h-11 items-center text-sm text-link underline">
-      ← Danh sách proposal
+      {M.common.backToList}
     </a>
   );
   if (reads.some((q) => q.error))
@@ -133,14 +135,11 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
 
   // Lý do khóa nút bỏ phiếu, theo đúng thứ tự contract kiểm.
   let blockReason: string | null = null;
-  if (!isConnected) blockReason = "Kết nối ví để bỏ phiếu.";
-  else if (wrongChain)
-    blockReason = `Ví đang ở sai mạng, hãy chuyển sang ${profile.name} (${profile.chainId}).`;
-  else if (state === S.Pending) blockReason = "Chưa tới giờ bỏ phiếu.";
-  else if (view.hasVoted) blockReason = "Ví này đã bỏ phiếu cho proposal này.";
-  else if (view.power === 0n)
-    blockReason =
-      "Ví này không có voting power tại block snapshot (chưa có GOV hoặc chưa delegate trước snapshot).";
+  if (!isConnected) blockReason = M.common.connectToVote;
+  else if (wrongChain) blockReason = M.common.wrongNetwork(profile.name, profile.chainId);
+  else if (state === S.Pending) blockReason = M.detailV2.notOpen;
+  else if (view.hasVoted) blockReason = M.common.alreadyVoted;
+  else if (view.power === 0n) blockReason = M.common.noPowerAtSnapshot;
 
   type Call =
     | { functionName: "castVote"; args: readonly [bigint, number] }
@@ -172,19 +171,21 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
           href={`#/v2/verify/${id}`}
           className="inline-flex min-h-11 items-center text-sm text-link underline"
         >
-          Xác minh kết quả
+          {M.common.verifyResult}
         </a>
       </div>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="text-sm font-semibold text-muted">Proposal #{id.toString()}</span>
+          <span className="text-sm font-semibold text-muted">
+            {M.common.proposalN(id.toString())}
+          </span>
           <StateBadge state={state} labels={V2_STATE_LABELS} />
         </div>
         {description?.error ? (
-          <Notice tone="error" title="Không đọc được mô tả">
-            <p>{(description.error as Error).message}</p>
+          <Notice tone="error" title={M.detailV2.descriptionFailed}>
+            <p>{toUserMessage(description.error)}</p>
             <Button variant="secondary" className="mt-2" onClick={() => void description.refetch()}>
-              Thử lại
+              {M.common.retry}
             </Button>
           </Notice>
         ) : (
@@ -200,60 +201,56 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
               className="mt-3 whitespace-pre-wrap text-body wrap-anywhere"
               data-testid="proposal-description"
             >
-              {description?.text && (description.text.body || "(không có mô tả)")}
+              {description?.text && (description.text.body || M.common.noDescription)}
             </p>
           </>
         )}
         <p className="mt-3 text-xs text-muted">
-          Người tạo: <ExplorerValue kind="address" value={p.proposer} />
+          {M.common.creator} <ExplorerValue kind="address" value={p.proposer} />
         </p>
       </Card>
 
       <Card>
         <h2 className="mb-3 font-semibold">
           {state === S.Executed
-            ? "Đã thực hiện"
+            ? M.detailV2.done
             : ([S.Canceled, S.Defeated, S.Expired] as number[]).includes(state)
-              ? "Đã đề nghị nhưng không chạy"
-              : "Nếu thông qua, contract sẽ"}
+              ? M.detailV2.notRun
+              : M.detailV2.ifPassed}
         </h2>
         <ActionList actions={p.actions} />
       </Card>
 
       {(state === S.Pending || state === S.Active) && (
         <Card>
-          <h2 className="font-semibold">Bỏ phiếu</h2>
+          <h2 className="font-semibold">{M.common.vote}</h2>
           {address && (
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Stat
-                label={
-                  view.pastSnapshot
-                    ? "Voting power của ví tại snapshot"
-                    : "Voting power hiện tại (chưa chốt)"
-                }
+                label={view.pastSnapshot ? M.common.powerAtSnapshot : M.detailV2.currentPower}
                 value={view.power === undefined ? "…" : formatGov(view.power)}
                 testId="my-power"
               />
               <Stat
-                label="Đã bỏ phiếu?"
-                value={view.hasVoted ? "Rồi" : "Chưa"}
+                label={M.common.votedLabel}
+                value={view.hasVoted ? M.common.voted : M.common.notVoted}
                 testId="has-voted"
               />
             </div>
           )}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Button variant="for" disabled={votingLocked} onClick={() => vote(SUPPORT.For)}>
-              For (Đồng ý)
+              {M.detailV2.for}
             </Button>
             <Button variant="against" disabled={votingLocked} onClick={() => vote(SUPPORT.Against)}>
-              Against (Phản đối)
+              {M.detailV2.against}
             </Button>
             <Button
               variant="secondary"
               disabled={votingLocked}
               onClick={() => vote(SUPPORT.Abstain)}
             >
-              Abstain (Trắng)
+              {M.detailV2.abstain}
             </Button>
           </div>
           {blockReason && (
@@ -273,19 +270,16 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
       )}
 
       <Card>
-        <h2 className="mb-3 font-semibold">Tiến trình</h2>
+        <h2 className="mb-3 font-semibold">{M.detailV2.progress}</h2>
         <Lifecycle state={state} />
         <p className="mt-3 text-sm" data-testid="next-step">
           {state === S.Pending &&
-            `Còn ${p.snapshot + 1n - block} block nữa thì nhận phiếu. Quyền biểu quyết chốt tại block ${p.snapshot}.`}
-          {state === S.Active && `Còn ${p.deadline - block} block nữa thì hết giờ bỏ phiếu.`}
-          {state === S.Succeeded &&
-            "Đã thông qua. Ví bất kỳ bấm Xếp lịch để đưa lệnh vào Timelock (khóa chờ)."}
+            M.detailV2.nextPending(String(p.snapshot + 1n - block), String(p.snapshot))}
+          {state === S.Active && M.detailV2.nextActive(String(p.deadline - block))}
+          {state === S.Succeeded && M.detailV2.nextSucceeded}
           {state === S.Queued &&
-            (canExecute
-              ? "Khóa chờ đã hết. Ví bất kỳ thực thi được."
-              : `Lệnh đang nằm trong Timelock, còn khoảng ${formatDuration(p.eta - now)} mới thực thi được.`)}
-          {state === S.Executed && "Timelock đã chạy đúng các hành động ở trên."}
+            (canExecute ? M.detailV2.ready : M.detailV2.waiting(formatDuration(p.eta - now)))}
+          {state === S.Executed && M.detailV2.executed}
         </p>
         {(state === S.Succeeded || state === S.Queued) && (
           <Button
@@ -295,23 +289,17 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
               void send({ functionName: state === S.Succeeded ? "queue" : "execute", args: [id] })
             }
           >
-            {state === S.Succeeded ? "Xếp lịch (queue)" : "Thực thi (execute)"}
+            {state === S.Succeeded ? M.detailV2.queue : M.detailV2.execute}
           </Button>
         )}
         {(state === S.Succeeded || state === S.Queued) && !canWrite && (
           <p className="mt-2 text-sm text-muted">
-            {isConnected
-              ? "Chuyển ví sang đúng mạng để gửi giao dịch."
-              : "Kết nối ví để gửi giao dịch."}
+            {isConnected ? M.detailV2.switchToSend : M.detailV2.connectToSend}
           </p>
         )}
         {mayCancel && (
           <div className="mt-4 border-t border-line pt-3" data-testid="cancel-box">
-            <p className="text-sm">
-              {isGuardian
-                ? "Ví này là guardian (ví canh gác), hủy được proposal trước khi thực thi."
-                : "Bạn là người tạo, hủy được khi proposal còn chờ snapshot."}
-            </p>
+            <p className="text-sm">{isGuardian ? M.detailV2.guardian : M.detailV2.proposer}</p>
             <div className="mt-2 flex flex-wrap gap-3">
               {confirmCancel ? (
                 <>
@@ -323,10 +311,10 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
                       void send({ functionName: "cancel", args: [id] });
                     }}
                   >
-                    Hủy vĩnh viễn proposal #{id.toString()}
+                    {M.detailV2.cancelForever(id.toString())}
                   </Button>
                   <Button variant="secondary" onClick={() => setConfirmCancel(false)}>
-                    Giữ lại
+                    {M.detailV2.keep}
                   </Button>
                 </>
               ) : (
@@ -335,7 +323,7 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
                   disabled={!canWrite || isBusy(tx)}
                   onClick={() => setConfirmCancel(true)}
                 >
-                  Hủy proposal
+                  {M.detailV2.cancel}
                 </Button>
               )}
             </div>
@@ -350,17 +338,22 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Kết quả (tại block {block.toString()})</h2>
+        <h2 className="font-semibold">{M.common.results(block.toString())}</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Stat label="For (đồng ý)" value={formatGov(votes.for)} testId="tally-for" tint="teal" />
           <Stat
-            label="Against (phản đối)"
+            label={M.common.forLabel}
+            value={formatGov(votes.for)}
+            testId="tally-for"
+            tint="teal"
+          />
+          <Stat
+            label={M.common.againstLabel}
             value={formatGov(votes.against)}
             testId="tally-against"
             tint="pink"
           />
           <Stat
-            label="Abstain (trắng)"
+            label={M.detailV2.abstainLabel}
             value={formatGov(votes.abstain)}
             testId="tally-abstain"
             tint="amber"
@@ -370,32 +363,29 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
           <VoteBar votes={votes} />
           <QuorumGauge votes={votes} quorum={p.quorum} />
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Thông qua khi For + Abstain đạt quorum và For lớn hơn Against. Phiếu Abstain giúp đủ
-          quorum nhưng không nghiêng về bên nào.
-        </p>
+        <p className="mt-3 text-xs text-muted">{M.detailV2.rule}</p>
       </Card>
 
       <Card>
-        <h2 className="font-semibold">Mốc thời gian</h2>
+        <h2 className="font-semibold">{M.detailV2.timeline}</h2>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Stat label="Block hiện tại" value={block.toString()} />
+          <Stat label={M.common.currentBlock} value={block.toString()} />
           <Stat
-            label="Snapshot block"
+            label={M.common.snapshotBlock}
             value={p.snapshot.toString()}
-            hint="Nhận phiếu từ block kế tiếp."
+            hint={M.detailV2.snapshotHint}
           />
           <Stat
-            label="Deadline block"
+            label={M.common.deadlineBlock}
             value={p.deadline.toString()}
-            hint="Vẫn nhận phiếu ở chính block này."
+            hint={M.detailV2.deadlineHint}
           />
         </div>
         <p className="mt-3 text-xs text-muted">
-          Thời gian bỏ phiếu tính bằng số block, khóa chờ tính bằng giờ của chain.{" "}
+          {M.detailV2.clockNote}{" "}
           {profile === DEFAULT_CHAIN_PROFILE
-            ? `Trên ${profile.name}, block chỉ tăng khi có giao dịch.`
-            : `Trên ${profile.displayName}, mỗi block khoảng 12 giây.`}
+            ? M.detailV2.localBlocks(profile.name)
+            : M.detailV2.publicBlocks(profile.displayName)}
         </p>
       </Card>
     </div>

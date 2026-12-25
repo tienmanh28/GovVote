@@ -24,9 +24,14 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 - Web cho v2, bật khi cấu hình đủ `VITE_GOVERNOR` và `VITE_TIMELOCK`: tạo proposal chi GOV hoặc ETH, ba lựa chọn phiếu, ký phiếu miễn phí cho ví khác nộp, xếp lịch, thực thi, hủy, trang Quỹ. Hành động của proposal được dịch thành lời từ calldata; lệnh nguy hiểm hoặc không đọc được thì có cảnh báo. Proposal v1 và mọi link cũ vẫn mở được, có nhãn lưu trữ.
 - Verify và CLI cho v2: đếm lại ba loại phiếu từ cả `VoteCast` và `VoteCastWithParams`, tính lại quorum và kết quả, kiểm hành động Timelock đã chạy đúng thứ được bỏ phiếu.
 - E2E v2 trên contract thật ở Anvil, chạy trong CI: chi quỹ trọn vòng, phiếu ký do ví khác nộp, guardian hủy, một ví không đủ thông qua.
+- Web hai ngôn ngữ, mặc định tiếng Việt: nút VI | EN, link `?lang=en`, nhớ lựa chọn. CLI giữ nguyên.
+- Máy có nhiều ví (EIP-6963) thì người dùng được chọn ví.
+- Giá trị RPC dự phòng đã đo cho Sepolia ở [docs/hosting-cloudflare.md](docs/hosting-cloudflare.md); Owner tự đặt biến.
 
 ### Sửa
 
+- Link mở web trong app MetaMask trên điện thoại đổi sang `link.metamask.io/dapp/...`, giữ route và ngôn ngữ.
+- Web không còn đổi RPC chỉ vì một lệnh `eth_getLogs` bị từ chối.
 - README: thêm bước `git clone`; bước 5 chạy được trên chain Anvil mới tạo.
 - CLI verify: khi chain chưa đủ block xác nhận thì báo đúng nguyên nhân thay vì "kiểm tra GOV_VOTE".
 

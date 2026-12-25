@@ -3,6 +3,7 @@
 // Người bỏ phiếu đọc đúng thứ sẽ CHẠY, không đọc lời kể trong mô tả. Quy tắc:
 //   - Chỉ dịch khi chắc chắn: đúng contract, đúng hàm, và mã hóa ngược lại ra y hệt calldata.
 //   - Không đọc được thì nói thẳng là không đọc được và cảnh báo.
+import { M } from "../../i18n/index.ts";
 import {
   decodeFunctionData,
   encodeFunctionData,
@@ -42,40 +43,34 @@ function decodeExact(abi: Abi, data: Hex): { name: string; args: readonly unknow
   }
 }
 
-const RULES =
-  "Đổi luật bỏ phiếu cho mọi proposal sau này. Giá trị sai có thể làm quỹ kẹt vĩnh viễn.";
-const POWER = "Đổi quyền điều khiển quỹ. Sau khi chạy, quỹ có thể bị rút mà không cần bỏ phiếu.";
-const UNKNOWN =
-  "Web không đọc được lệnh này. Chỉ bỏ phiếu đồng ý khi bạn tự kiểm được nó làm gì với quỹ.";
-
 function describeGovernor(name: string, args: readonly unknown[]): ActionView | null {
   const n = args[0] as bigint;
   switch (name) {
     case "setVotingDelay":
-      return { text: `Đổi thời gian chờ snapshot thành ${n} block`, warning: RULES };
+      return { text: M.actions.votingDelay(String(n)), warning: M.actions.rules };
     case "setVotingPeriod":
-      return { text: `Đổi thời gian bỏ phiếu thành ${n} block`, warning: RULES };
+      return { text: M.actions.votingPeriod(String(n)), warning: M.actions.rules };
     case "setProposalThreshold":
-      return { text: `Đổi ngưỡng tạo proposal thành ${formatAmount(n, "GOV")}`, warning: RULES };
+      return { text: M.actions.threshold(formatAmount(n, "GOV")), warning: M.actions.rules };
     case "updateQuorumNumerator":
-      return { text: `Đổi quorum thành ${n}% tổng cung`, warning: RULES };
+      return { text: M.actions.quorum(String(n)), warning: M.actions.rules };
     case "setProposalGuardian":
       return {
-        text: "Đổi guardian (ví có quyền hủy proposal)",
+        text: M.actions.guardian,
         address: String(args[0]),
-        warning: "Guardian mới chặn được mọi proposal, kể cả proposal thay chính nó.",
+        warning: M.actions.guardianWarning,
       };
     case "updateTimelock":
       return {
-        text: "Đổi Timelock của Governor",
+        text: M.actions.timelock,
         address: String(args[0]),
-        warning: `${POWER} Quỹ và các proposal đang khóa chờ vẫn nằm ở Timelock cũ.`,
+        warning: `${M.actions.power} ${M.actions.timelockWarning}`,
       };
     case "relay":
       return {
-        text: "Governor gọi hộ một lệnh khác (relay)",
+        text: M.actions.relay,
         address: String(args[0]),
-        warning: `Lệnh bên trong có thể mở đường chi quỹ mà guardian không hủy được. ${UNKNOWN}`,
+        warning: `${M.actions.relayWarning} ${M.actions.unknown}`,
       };
   }
   return null;
@@ -84,20 +79,20 @@ function describeTimelock(name: string, args: readonly unknown[]): ActionView | 
   switch (name) {
     case "updateDelay":
       return {
-        text: `Đổi khóa chờ của Timelock thành ${formatDuration(args[0] as bigint)}`,
-        warning: RULES,
+        text: M.actions.delay(formatDuration(args[0] as bigint)),
+        warning: M.actions.rules,
       };
     case "grantRole":
       return {
-        text: "Cấp vai trò trên Timelock (grantRole)",
+        text: M.actions.grant,
         address: String(args[1]),
-        warning: POWER,
+        warning: M.actions.power,
       };
     case "revokeRole":
       return {
-        text: "Thu vai trò trên Timelock (revokeRole)",
+        text: M.actions.revoke,
         address: String(args[1]),
-        warning: "Thu vai trò của Governor làm quỹ kẹt vĩnh viễn.",
+        warning: M.actions.revokeWarning,
       };
   }
   return null;
@@ -106,29 +101,42 @@ function describeToken(name: string, args: readonly unknown[]): ActionView | nul
   const address = String(args[0]);
   switch (name) {
     case "transfer":
-      return { text: `Gửi ${formatAmount(args[1] as bigint, "GOV")} từ quỹ`, address };
+      return { text: M.actions.transfer(formatAmount(args[1] as bigint, "GOV")), address };
     case "approve":
       return {
-        text: `Cho phép một địa chỉ tự rút tới ${formatAmount(args[1] as bigint, "GOV")} (approve)`,
+        text: M.actions.approve(formatAmount(args[1] as bigint, "GOV")),
         address,
-        warning: "Địa chỉ được cho phép rút lúc nào cũng được, không cần thêm lần bỏ phiếu nào.",
+        warning: M.actions.approveWarning,
       };
     case "delegate":
       return {
-        text: "Trao quyền biểu quyết của GOV trong quỹ (delegate)",
+        text: M.actions.delegate,
         address,
-        warning: "Người nhận có thêm quyền biểu quyết bằng toàn bộ GOV trong quỹ.",
+        warning: M.actions.delegateWarning,
       };
   }
   return null;
 }
 
+/** Lệnh chuyển tiền ra khỏi quỹ: địa chỉ đi kèm là người nhận. */
+export function isTransfer(action: Action, c: Contracts): boolean {
+  if (action.data === "0x") return true;
+  return (
+    same(c.govToken, action.target) &&
+    action.value === 0n &&
+    decodeExact(govTokenAbi as Abi, action.data)?.name === "transfer"
+  );
+}
+
 export function describeAction(action: Action, c: Contracts): ActionView {
   const { target, value, data } = action;
   if (data === "0x") {
-    const view: ActionView = { text: `Gửi ${formatAmount(value, "ETH")} từ quỹ`, address: target };
+    const view: ActionView = {
+      text: M.actions.transfer(formatAmount(value, "ETH")),
+      address: target,
+    };
     return Object.values(c).some((a) => same(a, target))
-      ? { ...view, warning: "Người nhận là một contract của GovVote; ETH có thể bị kẹt." }
+      ? { ...view, warning: M.actions.ethStuck }
       : view;
   }
   const known = (
@@ -142,11 +150,11 @@ export function describeAction(action: Action, c: Contracts): ActionView {
   const view = known && call ? known[2](call.name, call.args) : null;
   return (
     view ?? {
-      text: `Gọi contract ${call ? `bằng hàm ${call.name}` : "bằng dữ liệu không đọc được"}${
-        value > 0n ? `, kèm ${formatAmount(value, "ETH")}` : ""
+      text: `${call ? M.actions.call(call.name) : M.actions.callUnreadable}${
+        value > 0n ? M.actions.withValue(formatAmount(value, "ETH")) : ""
       }`,
       address: target,
-      warning: UNKNOWN,
+      warning: M.actions.unknown,
     }
   );
 }
@@ -172,14 +180,12 @@ export function checkRecipient(
   c: Contracts,
 ): { address: Address } | { error: string } {
   const raw = text.trim();
-  if (!raw) return { error: "Nhập địa chỉ người nhận." };
-  if (!isAddress(raw, { strict: false }))
-    return { error: "Địa chỉ phải bắt đầu bằng 0x và có đủ 40 ký tự hex phía sau." };
+  if (!raw) return { error: M.createV2.noRecipient };
+  if (!isAddress(raw, { strict: false })) return { error: M.createV2.shape };
   // Địa chỉ viết lẫn hoa thường có mã kiểm tra (checksum): sai một ký tự là phát hiện được.
-  if (!isAddress(raw)) return { error: "Địa chỉ sai mã kiểm tra, có thể đã gõ nhầm một ký tự." };
+  if (!isAddress(raw)) return { error: M.createV2.checksum };
   const address = getAddress(raw);
-  if (address === zeroAddress) return { error: "Không gửi tới địa chỉ 0x0." };
-  if (Object.values(c).some((a) => same(a, address)))
-    return { error: "Đây là một contract của GovVote; tiền gửi vào có thể bị kẹt." };
+  if (address === zeroAddress) return { error: M.createV2.zero };
+  if (Object.values(c).some((a) => same(a, address))) return { error: M.createV2.ownContract };
   return { address };
 }

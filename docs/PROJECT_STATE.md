@@ -3,13 +3,13 @@
 > Quy tắc làm việc: `AGENTS.md`. Nhật ký chi tiết từng bước: `docs/PROGRESS.md` (dài, các mục số 1–6 ở cuối đã cũ từ 14/11).
 > File này chỉ giữ Snapshot ngắn và Timeline. Test và git là sự thật; nếu lệch, tin git/CI rồi sửa file này.
 
-## Snapshot (đo ngày 25/12/2026, tối đa 40 dòng)
+## Snapshot (đo ngày 26/12/2026, tối đa 40 dòng)
 
-- **Đang làm 2.0.0** theo [v2/design.md](v2/design.md). Bước 1 tới 4 xong (PR #20, #21 và [review](v2/review.md)); bước 5 (web, Verify, CLI) ở nhánh `feat/v2-web`. Contract v2 chưa deploy, chưa audit.
+- **Đang làm 2.0.0** theo [v2/design.md](v2/design.md). Bước 1 tới 5 đã merge (PR #20 tới #22); bước 6 (song ngữ, ví điện thoại, RPC dự phòng) ở nhánh `feat/v2-i18n-mobile-rpc`. Contract v2 chưa deploy, chưa audit.
 - **Phiên bản sản phẩm: 1.0.0**, đặt trong `frontend/package.json` và `scripts/verify/package.json`; quy tắc nâng số ở `CHANGELOG.md`. "v1.1" là phiên bản bản thiết kế.
-- main = `0495117` (merge PR #21) khi mở nhánh này. PR #1 tới #21 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- main = `c36f5d2` (merge PR #22) khi mở nhánh này. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 128 (v1 54, v2 74), Vitest 344 (gồm 48 test tương phản của theme), CLI 41, Playwright 95 (v1: 53 + 12 + 3 + 21; v2: 6).
+- Số test chuẩn: Forge 128 (v1 54, v2 74), Vitest 362, CLI 41, Playwright 99 (v1: 53 + 13 + 3 + 23; v2: 7).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime (v1, đóng băng). GovVoteGovernor 20.867 B, giới hạn 24.576 B.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
@@ -33,8 +33,8 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp các invariant của một contra
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `feat/v2-web`.
-2. Hai ngôn ngữ, ví điện thoại, RPC dự phòng. Các bước sau theo mục 7 của [v2/design.md](v2/design.md).
+1. Owner review và merge PR `feat/v2-i18n-mobile-rpc`; đặt `VITE_RPC_FALLBACK_URLS` theo [hosting-cloudflare.md](hosting-cloudflare.md); thử link MetaMask trên điện thoại thật.
+2. Indexer và API, rồi các bước sau theo mục 7 của [v2/design.md](v2/design.md).
 3. Theo dõi yêu cầu gỡ cảnh báo của MetaMask (link trong acceptance-sepolia.md).
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
@@ -88,3 +88,4 @@ Ký/gửi giao dịch, deploy, push, merge, đổi ruleset: luôn hỏi lại Ow
 | 2026-12-24 | Hai proposal hết hạn: #1 Defeated, #2 Succeeded; phát hành v1.0.0                                                  | PR #19, merge `1de4d3b`, tag `v1.0.0` |
 | 2026-12-25 | Owner duyệt thiết kế v2; contract GovVoteGovernor và 49 test                                                      | PR #20, merge `507b859`                |
 | 2026-12-25 | Review độc lập v2 bằng AI; vá test, script deploy và diễn tập trên Anvil                                           | nhánh `feat/v2-deploy`, xem PR        |
+| 2026-12-26 | Bước 6 v2: web hai ngôn ngữ, chọn ví EIP-6963, deep link mới, đo RPC dự phòng                                     | nhánh `feat/v2-i18n-mobile-rpc`       |
