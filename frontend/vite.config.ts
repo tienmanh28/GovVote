@@ -6,7 +6,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
-import { configuredRpcUrls, formatHeaders, securityHeaders } from "./src/lib/securityPolicy.ts";
+import {
+  configuredIndexerUrls,
+  configuredRpcUrls,
+  formatHeaders,
+  securityHeaders,
+} from "./src/lib/securityPolicy.ts";
 
 // Vite preview không tự hiểu _headers của Pages: phục vụ chính artifact đã build để kiểm thực tế.
 function pagesHeaders(env: Record<string, string | undefined>): Plugin {
@@ -19,7 +24,9 @@ function pagesHeaders(env: Record<string, string | undefined>): Plugin {
     writeBundle() {
       writeFileSync(
         resolve(config.root, config.build.outDir, "_headers"),
-        formatHeaders(securityHeaders(configuredRpcUrls(env))),
+        formatHeaders(
+          securityHeaders([...configuredRpcUrls(env), ...configuredIndexerUrls(env)]),
+        ),
       );
     },
     configurePreviewServer(server) {

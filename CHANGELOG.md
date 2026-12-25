@@ -16,6 +16,7 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 
 ### Thêm
 
+- Indexer (`indexer/`, Cloudflare Workers và D1, gói miễn phí) cho event v2, API chỉ đọc, và thẻ lịch sử phiếu trên web khi đặt `VITE_INDEXER_URL`; chưa deploy, hướng dẫn ở [docs/indexer-runbook.md](docs/indexer-runbook.md).
 - `GovVoteGovernor` (`src/v2/`): Governor ghép từ OpenZeppelin 5.6.1. Proposal thắng đi qua `TimelockController` rồi chi tiền từ quỹ; bỏ phiếu bằng chữ ký EIP-712; Abstain; quorum 30%; guardian chỉ có quyền hủy. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
 - 74 test cho v2, và CI kiểm invariant phải thật sự chạm tới Succeeded, Defeated, Executed ([scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh)).
 - Script deploy v2 với tham số cố định, và `CheckV2` chỉ đọc: kiểm vai trò, tham số, bytecode trên chain trước khi nạp quỹ. CI diễn tập cả quy trình trên Anvil. Hướng dẫn: [docs/v2/sepolia-runbook.md](docs/v2/sepolia-runbook.md).
@@ -26,6 +27,7 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 - E2E v2 trên contract thật ở Anvil, chạy trong CI: chi quỹ trọn vòng, phiếu ký do ví khác nộp, guardian hủy, một ví không đủ thông qua.
 - Web hai ngôn ngữ, mặc định tiếng Việt: nút VI | EN, link `?lang=en`, nhớ lựa chọn. CLI giữ nguyên.
 - Máy có nhiều ví (EIP-6963) thì người dùng được chọn ví.
+- Đọc log theo khúc cho web và CLI: RPC giới hạn khoảng block của `eth_getLogs` thì tự thu nhỏ (tối đa 16 lần mỗi phiên); thiếu khúc nào cũng không ra `VERIFIED`.
 - Giá trị RPC dự phòng đã đo cho Sepolia ở [docs/hosting-cloudflare.md](docs/hosting-cloudflare.md); Owner tự đặt biến.
 
 ### Sửa

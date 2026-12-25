@@ -638,6 +638,19 @@ Chưa xác minh: link MetaMask trên điện thoại thật (app có giữ `?lan
 
 Lỗi vặt khi chạy local: `anvil_reset` giữa chừng làm `forge script` kẹt vì `cache/Deploy.s.sol/31337/*.recovery.json`; chuyển thư mục `31337` của `cache/` và `broadcast/` ra chỗ khác thì hết.
 
+## Bước 7 v2: đọc log theo khúc, indexer, API, lịch sử phiếu (26/12/2026, Claude Code)
+
+Đã làm, trên nhánh `feat/v2-indexer` (từ `29482aa`):
+
+- `0ad0688`: `shared/verification/logRange.ts`, web và CLI tự chia `eth_getLogs`. Giải quyết điểm "Để Owner quyết" của bước 6.
+- `a1b588f`: `indexer/` (Workers + D1), cron 5 phút, 64 confirmations, ghi không trùng.
+- `d7fa310`: API chỉ đọc `/v1/...`.
+- Commit chặng 4: `VITE_INDEXER_URL`, thẻ lịch sử phiếu, CSP, job CI `indexer`, `docs/indexer-runbook.md`.
+
+Bằng chứng local: Vitest 396/396, CLI 41/41, indexer 17/17 và 1 test Anvil, Playwright v2 12/12, e2e v1 23/23 (chain mới), typecheck và format sạch. Các bộ Playwright validation, reliability, final-ui và `forge test` không chạy local (không đổi contract), để CI chạy.
+
+Chưa xác minh: deploy Cloudflare thật, giới hạn CPU 10 ms, hành vi RPC công khai khi gọi từ Cloudflare; v2 chưa deploy trên Sepolia. `frontend/.env.example` không được đọc hay sửa, nên chưa liệt kê `VITE_INDEXER_URL` ở đó.
+
 ## 3. Việc kế tiếp (theo thứ tự)
 
 1. Bước 10 Phase 3: đã PASS. Không còn việc dở.

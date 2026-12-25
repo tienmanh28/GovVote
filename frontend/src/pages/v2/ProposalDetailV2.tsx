@@ -23,6 +23,7 @@ import {
 import { ActionList } from "../../components/v2/ActionList.tsx";
 import { Lifecycle } from "../../components/v2/Lifecycle.tsx";
 import { SignBallot } from "../../components/v2/SignBallot.tsx";
+import { VoteHistory } from "../../components/v2/VoteHistory.tsx";
 import { QuorumGauge, VoteBar } from "../../components/v2/VoteTally.tsx";
 import { formatGov } from "../../lib/format.ts";
 import { DataFreshness, useFreshness } from "../../lib/freshness.tsx";
@@ -365,6 +366,8 @@ export function ProposalDetailV2({ id }: { id: bigint }) {
         </div>
         <p className="mt-3 text-xs text-muted">{M.detailV2.rule}</p>
       </Card>
+
+      <VoteHistory id={id} latest={block} />
 
       <Card>
         <h2 className="font-semibold">{M.detailV2.timeline}</h2>

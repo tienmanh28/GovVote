@@ -49,6 +49,9 @@ export function createHttpRequest(url: string, options: HttpRequestOptions = {})
         body: JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }),
         signal: controller.signal,
       });
+      // Vài RPC báo "khoảng block quá rộng" bằng HTTP 400/413 thay vì lỗi JSON-RPC.
+      if (method === "eth_getLogs" && (response.status === 400 || response.status === 413))
+        throw new RpcResponseError();
       if (!response.ok) throw new Error("RPC HTTP failure");
       const tooLarge = () =>
         new VerificationProblem(

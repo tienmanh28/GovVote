@@ -33,6 +33,8 @@ export type AppConfig = {
   govToken: Address;
   /** Có khi cấu hình cả VITE_GOVERNOR và VITE_TIMELOCK; vắng mặt thì web chạy đúng như v1. */
   v2?: { governor: Address; timelock: Address };
+  /** API lịch sử phiếu (VITE_INDEXER_URL, không bắt buộc), không có dấu / ở cuối. */
+  indexerUrl?: string;
 };
 
 export type ParsedEnv = { ok: true; config: AppConfig } | { ok: false; errors: string[] };
@@ -60,6 +62,8 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
   if (!validUrl(rpcUrl)) errors.push(M.config.badRpcUrl);
   if (fallbackRpcUrls.length > 2 || fallbackRpcUrls.some((url) => !validUrl(url)))
     errors.push(M.config.badFallback);
+  const indexerUrl = env.VITE_INDEXER_URL?.trim().replace(/\/+$/, "");
+  if (indexerUrl && !validUrl(indexerUrl)) errors.push(M.config.badIndexer);
   const requested = env.VITE_CHAIN_ID ?? SUPPORTED_CHAIN_ID;
   const profile = chainProfile(requested);
   const chainId = profile?.chainId ?? Number.NaN;
@@ -97,6 +101,7 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
       govToken,
       ...(fallbackRpcUrls.length ? { fallbackRpcUrls } : {}),
       ...(governor && timelock ? { v2: { governor, timelock } } : {}),
+      ...(indexerUrl ? { indexerUrl } : {}),
     },
   };
 }

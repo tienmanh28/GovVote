@@ -104,6 +104,40 @@ jobs:
       - name: test
         run: npm test
 
+  indexer:
+    name: indexer (typecheck, test, build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: indexer
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: indexer/package-lock.json
+      - name: npm ci
+        run: npm ci --ignore-scripts
+      - name: typecheck
+        run: npm run typecheck
+      - name: test (chain giả, D1 local)
+        run: npm test
+      - name: test trên Anvil với contract v2 thật
+        run: timeout --kill-after=10s 600s npm run test:anvil
+      # Chỉ đóng gói để bắt lỗi bundle; --dry-run không cần đăng nhập và không deploy.
+      - name: build (wrangler --dry-run)
+        run: npm run build
+
   e2e:
     name: e2e (Anvil + Playwright)
     needs: [contracts, frontend]

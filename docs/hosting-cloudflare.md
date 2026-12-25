@@ -29,7 +29,7 @@ VITE_RPC_FALLBACK_URLS=https://sepolia.gateway.tenderly.co,https://sepolia.drpc.
 | `sepolia.drpc.org` | đạt | tối đa 100 block | được | dự phòng thứ hai |
 | `eth-sepolia.api.onfinality.io/public` | chainId đạt, preflight bị 429 | có lúc đạt, có lúc 429 | có lúc 429 | không dùng: giới hạn tốc độ |
 
-**Giới hạn khi đang chạy bằng RPC dự phòng:** danh sách, chi tiết proposal và số phiếu vẫn đọc được. Những việc cần log theo khoảng 10.000 block thì không: trang Verify báo `RPC_ERROR` (không bao giờ báo `VERIFIED`), và trang v2 không tải được mô tả proposal.
+**Khi đang chạy bằng RPC dự phòng:** Verify, mô tả proposal v2 và CLI tự chia `eth_getLogs` thành khúc nhỏ theo giới hạn của RPC ([logRange.ts](../shared/verification/logRange.ts)). Thiếu một khúc thì không bao giờ ra `VERIFIED`. Còn một giới hạn: mỗi lượt Verify có tối đa 200 request, nên trên RPC giới hạn 100 block chỉ quét được khoảng 18.000 block; lịch sử dài hơn thì báo `INCOMPLETE` (hết ngân sách). Mới kiểm bằng RPC giả giới hạn 1.400 và 100 block, chưa chạy lại trên RPC công khai thật.
 
 Đã kiểm trong Chromium với bản build cấu hình Sepolia v1: chặn publicnode (rồi chặn thêm tenderly) thì web vẫn hiện 2 proposal và không có vi phạm CSP. Chưa kiểm trên `govvote.pages.dev`.
 
@@ -60,6 +60,7 @@ Biến build cho site thật. Mọi giá trị đều công khai, không điền
 | `VITE_GOV_TOKEN` | `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156` |
 | `VITE_GOV_VOTE` | `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636` |
 | `VITE_GOVERNOR`, `VITE_TIMELOCK` | địa chỉ v2 sau khi deploy; điền cả hai hoặc không điền. Đặt cho Preview trước, Production chỉ khi phát hành 2.0.0 |
+| `VITE_INDEXER_URL` | không bắt buộc; URL Worker indexer để hiện lịch sử phiếu v2, xem [indexer-runbook.md](indexer-runbook.md) |
 
 VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Trên Sepolia, web hỏi block mới mỗi 6 giây (Anvil: 1 giây) để không quá tải RPC miễn phí. Thử ngày 23/12/2026 trên Anvil giả lập chain 11155111 có Multicall3 (contract gộp nhiều lệnh đọc): trang danh sách gọi khoảng 40 request mỗi phút, và trang Verify cho kết quả VERIFIED.
 

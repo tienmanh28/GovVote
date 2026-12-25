@@ -1,6 +1,7 @@
 // Phiên đọc RPC có ngân sách (số request, số log, thời gian), dùng chung cho Verify của v1 và v2.
 // Chỉ đọc: mọi phép đọc state ghim theo blockHash, mọi log phải có vị trí hợp lệ.
 import { addressValid, hashValid } from "./core.ts";
+import { rangeSizer, readRanges } from "./logRange.ts";
 import type {
   LogPosition,
   VerificationBudget,
@@ -42,6 +43,17 @@ export class RpcResponseError extends Error {
     super("RPC returned error");
   }
 }
+/** RPC từ chối một khoảng nhiều block: nơi đọc theo khúc thu nhỏ rồi thử lại; hết lượt thì là RPC_ERROR. */
+export class RangeRejected extends VerificationProblem {
+  constructor() {
+    super("RPC_ERROR", "RPC_FAILURE", "RPC từ chối đọc log theo khoảng block; vui lòng thử lại.");
+  }
+}
+const multiBlockLogs = (method: string, params: unknown[]) => {
+  if (method !== "eth_getLogs") return false;
+  const f = params[0] as { fromBlock?: unknown; toBlock?: unknown };
+  return f.fromBlock !== f.toBlock;
+};
 // Hash xác định đúng một state dù RPC load balancer chuyển request sang node khác.
 const stateBlock = (hash: string) => ({ blockHash: hash, requireCanonical: true });
 export const incomplete = (reason: VerificationFailureReason, message: string): never => {
@@ -101,6 +113,7 @@ export function createSession(
   const start = Date.now();
   // Số liệu tiến độ; runner cập nhật head, ranges và through.
   const stats: VerificationProgress = { requests: 0, ranges: 0, logs: 0 };
+  const sizer = rangeSizer(budget.rangeSize);
   function check() {
     if (options.signal?.aborted) incomplete("CANCELLED", "Lần kiểm chứng đã bị hủy.");
     if (Date.now() - start >= budget.maxDurationMs)
@@ -154,6 +167,9 @@ export function createSession(
               ? "RPC không hỗ trợ đọc state theo blockHash (EIP-1898); không quay về số block."
               : "RPC từ chối đọc state theo blockHash (EIP-1898), hash có thể không khả dụng; không quay về số block.",
           );
+        // Gọi lại đúng khoảng đó vô ích nếu nó quá rộng: báo cho nơi đọc theo khúc chia nhỏ ngay.
+        if (err instanceof RpcResponseError && multiBlockLogs(method, params))
+          throw new RangeRejected();
         if (attempt >= budget.retries)
           throw err instanceof VerificationProblem
             ? err
@@ -230,5 +246,23 @@ export function createSession(
       }
     });
   }
-  return { stats, check, rpc, block, call, hasCode, logs };
+  /** Như `logs` nhưng tự chia khoảng theo giới hạn của RPC; mỗi phần tử là một khúc đã đọc trọn. */
+  function logRanges<T>(
+    address: string,
+    topics: unknown[],
+    from: bigint,
+    to: bigint,
+    decode: (log: Record<string, unknown>) => T,
+    backward = false,
+  ) {
+    return readRanges(
+      from,
+      to,
+      sizer,
+      (a, b) => logs(address, topics, a, b, decode),
+      (error) => error instanceof RangeRejected,
+      backward,
+    );
+  }
+  return { stats, check, rpc, block, call, hasCode, logs, logRanges };
 }

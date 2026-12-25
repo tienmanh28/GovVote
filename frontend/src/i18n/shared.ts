@@ -181,6 +181,11 @@ const EXACT = new Map<string, string>([
     "RPC từ chối đọc state theo blockHash (EIP-1898), hash có thể không khả dụng; không quay về số block.",
     "The RPC refused to read state by blockHash (EIP-1898), the hash may be unavailable; there is no fallback to block numbers.",
   ],
+  [
+    "RPC từ chối đọc log theo khoảng block; vui lòng thử lại.",
+    "The RPC refused to read logs for this block range; please try again.",
+  ],
+  ["Kích thước khúc phải >= 1.", "The range size must be at least 1."],
   ["Không đọc được hash block.", "Could not read the block hash."],
   ["RPC trả sai block tham chiếu.", "The RPC returned the wrong reference block."],
   ["ABI không hỗ trợ hàm bắt buộc.", "The ABI does not support a required function."],
