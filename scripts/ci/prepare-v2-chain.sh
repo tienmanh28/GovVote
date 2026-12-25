@@ -39,6 +39,9 @@ cast send "$GOV_TOKEN" 'transfer(address,uint256)' "$TIMELOCK" "$(cast to-wei 20
 cast send "$TIMELOCK" --value 0.05ether --from "$DEPLOYER_ADDRESS" --unlocked --rpc-url "$RPC_URL" > /dev/null
 cast rpc anvil_mine 2 --rpc-url "$RPC_URL" > /dev/null
 
-printf 'VITE_GOVERNOR=%s\nVITE_TIMELOCK=%s\n' "$GOVERNOR" "$TIMELOCK" > "$ENV_OUT"
+# Không có gì nghe ở cổng này: các luồng E2E chạy đúng cảnh "indexer không trả lời",
+# còn 03-history.spec.ts giả lập câu trả lời ngay trong trình duyệt.
+printf 'VITE_GOVERNOR=%s\nVITE_TIMELOCK=%s\nVITE_INDEXER_URL=http://127.0.0.1:8787\n' \
+  "$GOVERNOR" "$TIMELOCK" > "$ENV_OUT"
 echo "GOVERNOR=$GOVERNOR"
 echo "TIMELOCK=$TIMELOCK"

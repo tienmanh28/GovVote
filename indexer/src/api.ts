@@ -109,14 +109,18 @@ function route(path: string): Route | undefined {
   return undefined;
 }
 
-const SYNC_SQL = "SELECT last_block, head, updated_at, error FROM sync WHERE id = 1";
+const SYNC_SQL = "SELECT identity, last_block, head, updated_at, error FROM sync WHERE id = 1";
 type SyncRow = {
+  identity: string;
   last_block: number;
   head: number | null;
   updated_at: number;
   error: string | null;
 };
 const syncStatus = (row: SyncRow | undefined) => ({
+  // Web so hai giá trị này với cấu hình của chính nó trước khi tin lịch sử.
+  chainId: Number(row?.identity.split(":")[0]) || null,
+  governor: row?.identity.split(":")[1] || null,
   // last_block = 0 là dòng chỉ ghi lỗi, chưa index block nào.
   lastBlock: row?.last_block || null,
   head: row?.head ?? null,

@@ -13,6 +13,12 @@ export function configuredRpcUrls(env: Record<string, string | undefined>): stri
   return [primary, ...fallback];
 }
 
+/** API lịch sử phiếu (không bắt buộc): có đặt thì CSP thêm đúng origin đó. */
+export function configuredIndexerUrls(env: Record<string, string | undefined>): string[] {
+  const url = env.VITE_INDEXER_URL?.trim();
+  return url ? [url] : [];
+}
+
 export function securityHeaders(rpcUrls: readonly string[] = []): Record<string, string> {
   const origins = [
     ...new Set(

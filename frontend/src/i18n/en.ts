@@ -128,6 +128,7 @@ export const en: Dict = {
   },
   config: {
     badRpcUrl: "VITE_RPC_URL must be a valid public HTTP(S) URL.",
+    badIndexer: "VITE_INDEXER_URL must be an HTTP(S) address without a user name or password.",
     badFallback:
       "VITE_RPC_FALLBACK_URLS accepts at most two valid HTTP(S) URLs without credentials.",
     rpcRequired: (name) => `VITE_RPC_URL is required for ${name}; no public RPC is chosen for you.`,
@@ -463,6 +464,11 @@ export const en: Dict = {
     cancel: "Cancel proposal",
     abstainLabel: "Abstain",
     rule: "Passes when For + Abstain reaches quorum and For exceeds Against. Abstain helps reach quorum without taking a side.",
+    historyTitle: "Vote history",
+    historyNote: (block: string) =>
+      `From the indexer, up to block ${block}. Newer votes are not shown yet. The totals above are read directly from the chain.`,
+    historyEmpty: "No votes up to this block.",
+    historyMore: "Show more",
     timeline: "Timeline",
     snapshotHint: "Votes are accepted from the next block.",
     deadlineHint: "Votes are still accepted in this block.",

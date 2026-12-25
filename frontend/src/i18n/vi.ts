@@ -124,6 +124,7 @@ export const vi = {
   },
   config: {
     badRpcUrl: "VITE_RPC_URL phải là HTTP(S) URL công khai hợp lệ.",
+    badIndexer: "VITE_INDEXER_URL phải là địa chỉ HTTP(S), không kèm tài khoản hay mật khẩu.",
     badFallback:
       "VITE_RPC_FALLBACK_URLS chỉ nhận tối đa hai HTTP(S) URL hợp lệ, không credentials.",
     rpcRequired: (name: string) =>
@@ -463,6 +464,11 @@ export const vi = {
     cancel: "Hủy proposal",
     abstainLabel: "Abstain (trắng)",
     rule: "Thông qua khi For + Abstain đạt quorum và For lớn hơn Against. Phiếu Abstain giúp đủ quorum nhưng không nghiêng về bên nào.",
+    historyTitle: "Lịch sử phiếu",
+    historyNote: (block: string) =>
+      `Dữ liệu từ indexer, tới block ${block}. Phiếu mới hơn chưa hiện. Số tổng ở trên đọc thẳng từ chain.`,
+    historyEmpty: "Chưa có phiếu nào tới block này.",
+    historyMore: "Xem thêm",
     timeline: "Mốc thời gian",
     snapshotHint: "Nhận phiếu từ block kế tiếp.",
     deadlineHint: "Vẫn nhận phiếu ở chính block này.",

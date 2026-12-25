@@ -133,6 +133,8 @@ test("/v1/health: block đã index tới đâu và lỗi gần nhất", async ()
   const { res, body } = await get("/v1/health");
   assert.equal(res.headers.get("Cache-Control"), "no-store");
   assert.equal(body.lastBlock, 936);
+  assert.equal(body.chainId, 31337);
+  assert.equal(body.governor, config.governor);
   assert.equal(body.head, 1000);
   assert.equal(body.error, null);
   assert.ok(Date.now() - body.updatedAt < 60_000);
