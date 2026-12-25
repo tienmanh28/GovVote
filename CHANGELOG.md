@@ -12,7 +12,17 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 
 ## [Unreleased]
 
-Chưa có thay đổi.
+Đang làm 2.0.0. Contract v2 chưa deploy; web vẫn chạy với contract v1.
+
+### Thêm
+
+- `GovVoteGovernor` (`src/v2/`): Governor ghép từ OpenZeppelin 5.6.1. Proposal thắng đi qua `TimelockController` rồi chi tiền từ quỹ; bỏ phiếu bằng chữ ký EIP-712; Abstain; quorum 30%; guardian chỉ có quyền hủy. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
+- 49 test cho v2, và CI kiểm invariant phải thật sự chạm tới Succeeded, Defeated, Executed ([scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh)).
+
+### Sửa
+
+- README: thêm bước `git clone`; bước 5 chạy được trên chain Anvil mới tạo.
+- CLI verify: khi chain chưa đủ block xác nhận thì báo đúng nguyên nhân thay vì "kiểm tra GOV_VOTE".
 
 ## [1.0.0] - 2026-12-24
 

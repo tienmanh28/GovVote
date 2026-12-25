@@ -3,14 +3,14 @@
 ## 1. Dự án
 
 - GovVote: DAO voting dApp trên EVM. DAO voting on-chain bằng Solidity 0.8.28, Foundry, OpenZeppelin 5.6.1. Frontend bằng React + wagmi v2 + viem.
-- Đặc tả chuẩn: `docs/GovVote_Thiet_ke_v1.1.pdf`. Khi có mâu thuẫn, đặc tả thắng. Muốn đổi đặc tả phải hỏi Mạnh.
+- Đặc tả chuẩn: `docs/GovVote_Thiet_ke_v1.1.pdf` cho v1 (đang chạy trên Sepolia), `docs/v2/design.md` cho v2 (đang làm). Khi có mâu thuẫn, đặc tả của đúng phiên bản đó thắng. Muốn đổi đặc tả phải hỏi Mạnh.
 - Trạng thái hiện tại (phase, PR, số test, blocker) không ghi ở file này: xem `docs/PROJECT_STATE.md`.
 - Người học: Lê Tiến Mạnh, đang học Solidity. Mục tiêu là hiểu bản chất, không copy code.
 
 ## 2. Cấu trúc thư mục
 
-- `src/`: `GovToken.sol`, `GovVote.sol` (contract nghiệp vụ).
-- `test/`: `GovToken.t.sol`, `GovVote.t.sol`, `GovVoteFuzz.t.sol`, `GovVoteInvariant.t.sol`, `mocks/MockVotes.sol`.
+- `src/`: `GovToken.sol`, `GovVote.sol` (v1, đóng băng); `v2/GovVoteGovernor.sol` (v2).
+- `test/`: `GovToken.t.sol`, `GovVote.t.sol`, `GovVoteFuzz.t.sol`, `GovVoteInvariant.t.sol`, `mocks/MockVotes.sol`; `v2/` cho Governor (dùng chung `V2TestBase.sol`).
 - `script/`: `Deploy.s.sol`, `SeedDemo.s.sol` (forge script).
 - `scripts/verify/`: script TypeScript đối chiếu event `VoteCast` với storage.
 - `frontend/`: Vite + React + TypeScript + Tailwind; unit test ở `tests/`, E2E ở `e2e/`.
@@ -22,6 +22,7 @@
 Contract (ở gốc repo):
 
 - `forge build`, `forge build --sizes`, `forge test -vv`, `forge fmt --check`
+- `./scripts/ci/invariant-coverage.sh`: tỷ lệ lượt invariant v2 chạm Succeeded, Defeated, Executed; dưới ngưỡng thì CI đỏ.
 - `forge snapshot --check --fuzz-seed 0x1 --threads 1` (so với `.gas-snapshot`; phải cùng seed, số luồng, Foundry 1.7.1 và solc 0.8.28 như CI), `forge coverage --report summary`
 - Fuzz chạy song song nên gas phụ thuộc cả seed lẫn số luồng. Chỉ ghim seed và luồng cho bước snapshot; `forge test` vẫn fuzz ngẫu nhiên. Tạo lại baseline bằng `forge snapshot --fuzz-seed 0x1 --threads 1`.
 
@@ -63,9 +64,11 @@ Chép nguyên văn từ CLAUDE.md cũ:
 - Không commit, push, hay broadcast lên testnet/mainnet khi chưa được yêu cầu rõ.
 - Không ghi private key, mnemonic, API key hay RPC có khóa vào file, lệnh hoặc log. Chỉ dùng key công khai của Anvil, và chỉ ở local.
 - Commit message và mô tả PR viết tiếng Việt, câu đầy đủ có khoảng trắng giữa các từ, dòng đầu không quá 72 ký tự, thân nêu lý do và bằng chứng.
-- Contract (`src/`) đã đóng băng: không sửa khi chưa được Owner duyệt. Bytecode GovToken và GovVote không được đổi (kiểm bằng `forge build --sizes`; số chuẩn ghi trong `docs/PROJECT_STATE.md`).
-- Không đổi đặc tả: quorum 10% trên tổng cung tại snapshot, quorum đo For + Against, clock là block.number, không execute, không Abstain, không owner, không mint sau deploy.
-- Không thêm tính năng ngoài v1.1 (treasury, timelock, execute, indexer, IPFS, Abstain...). Ý tưởng mới thì ghi vào danh sách "để sau".
+- Contract v1 (`src/GovToken.sol`, `src/GovVote.sol`) đã đóng băng: không sửa. Bytecode GovToken và GovVote không được đổi (kiểm bằng `forge build --sizes`; số chuẩn ghi trong `docs/PROJECT_STATE.md`).
+- Không đổi đặc tả v1: quorum 10% trên tổng cung tại snapshot, quorum đo For + Against, clock là block.number, không execute, không Abstain, không owner, không mint sau deploy.
+- v2 (Mạnh duyệt 25/12/2026) chỉ gồm những gì ghi trong `docs/v2/design.md`: Governor, Timelock và quỹ, chữ ký EIP-712, Abstain, quorum 30%, guardian, indexer, hai ngôn ngữ, ví điện thoại, RPC dự phòng. Ý tưởng khác thì ghi vào mục "Để sau" của file đó.
+- Contract v2 chỉ dùng OpenZeppelin 5.6.1 đang khóa trong `lib/`, không thêm thư viện Solidity khác. `src/v2/GovVoteGovernor.sol` chỉ ghép module; không chép hay viết lại thuật toán đếm phiếu, chữ ký, timelock. Runtime phải dưới 24.576 byte.
+- Mọi thứ của dự án phải miễn phí: không dịch vụ trả tiền, không gói cần thẻ thanh toán.
 - Quyết định bổ sung (đã chốt với người học): `InvalidConfiguration` trong constructor GovVote kiểm tra: `token != address(0)`, `1 <= quorumBps <= 10000`, `votingPeriodBlocks > 0`. Cho phép `votingDelayBlocks = 0`.
 - Quyết định bổ sung (đã chốt với người học): Repo dùng git để khóa thư viện bằng submodule, nhưng không commit khi chưa được yêu cầu.
 - Lệnh kiểm chứng: `forge build`, `forge test -vv`, `forge fmt --check`, `forge build --sizes`.

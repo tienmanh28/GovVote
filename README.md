@@ -112,7 +112,16 @@ npm versions are pinned exactly in `package.json` (no `^` or `~`).
 
 ## Quick start (local Anvil)
 
-Requirements: Foundry, Node.js 24+, git with submodules (`git submodule update --init --recursive`).
+Requirements: Git, Foundry 1.7.1 (the version CI uses) and Node.js 24+.
+
+**0. Get the code** (the libraries are git submodules, so clone with `--recurse-submodules`)
+
+```bash
+git clone --recurse-submodules https://github.com/tienmanh28/GovVote.git
+cd GovVote
+```
+
+Already cloned without them? Run `git submodule update --init --recursive`. Every step below starts from the repository root.
 
 **1. Build and test the contracts**
 
@@ -161,11 +170,16 @@ npm run dev
 
 **5. Verify the tallies independently** (read-only, no wallet needed)
 
+The CLI only reads blocks that already have 12 confirmations, and a fresh Anvil chain is shorter than that. Mine 13 blocks first (`0xd` is 13 in hex):
+
 ```bash
+cast rpc anvil_mine 0xd --rpc-url http://127.0.0.1:8545
 cd scripts/verify
 npm ci --ignore-scripts
 GOV_VOTE=<GovVote address> npm run verify
 ```
+
+Right after step 3 there are no proposals yet, so expect an empty table and `VERIFIED`. Follow the demo lifecycle linked in step 3 to get votes to check.
 
 Exit code 0 means VERIFIED, 1 means MISMATCH, 2 means a configuration or RPC error; strict mode also returns 3 for INCOMPLETE. `GOV_RPC_URL` overrides the default `http://127.0.0.1:8545`. Without `GOV_PROPOSAL_ID` the CLI runs the legacy tally mode; setting `GOV_PROPOSAL_ID` (with `GOV_TOKEN`) runs the strict per-proposal check.
 
@@ -179,16 +193,15 @@ Sepolia requires `TOKEN_RECIPIENT` to equal the actual broadcaster, which receiv
 
 | Layer | What it covers | Result |
 |---|---|---|
-| Foundry unit | GovToken and GovVote rules, revert paths, boundary blocks | part of 53 |
-| Foundry fuzz | 1,000 runs per test (weight equals past votes, threshold boundary, ...) | part of 53 |
-| Foundry invariant | 256 runs, depth 50: tallies, one vote per voter, tally frozen after deadline | part of 53 |
-| **`forge test` total** | 5 suites: 53 existing tests + 1 script test (11 guard/distribution scenarios) | **54 passed** |
+| Foundry, v1 contracts | unit, fuzz (1,000 runs) and invariant tests (256 runs, depth 50) for GovToken and GovVote, plus the deploy script guards | 54 passed |
+| Foundry, v2 Governor | unit 34, EIP-712 signatures 9, fuzz 3 and invariants 3 (256 runs, depth 100): full lifecycle, quorum, guardian, treasury permissions, reentrancy | 49 passed |
+| **`forge test` total** | 9 suites | **103 passed** |
 | Mutation (CLI) | Removing the log de-duplication step in `aggregateVotes` is caught by the CLI tests | detected |
 | Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic | **233 passed** (16 files) |
-| Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows | **37 passed** |
+| Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows, chain too short | **38 passed** |
 | Playwright (browser) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
-Known coverage limit: the invariant suite does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md).
+Known coverage limit of the v1 suite: it does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). The v2 suite fixes this: CI runs [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) and fails if fewer than 85% of runs reach Succeeded (measured: about 99%) or 70% reach Executed (measured: about 94%).
 
 ## Security and known limitations
 
@@ -205,8 +218,8 @@ From [docs/threat-model.md](docs/threat-model.md) and the project progress notes
 
 | Path | Contents |
 |---|---|
-| `src/` | `GovToken.sol`, `GovVote.sol` |
-| `test/` | unit, fuzz and invariant tests, `mocks/` |
+| `src/` | `GovToken.sol`, `GovVote.sol` (v1, live on Sepolia); `v2/GovVoteGovernor.sol` (in development) |
+| `test/` | unit, fuzz and invariant tests, `mocks/`; `v2/` for the Governor |
 | `script/` | `Deploy.s.sol`, `SeedDemo.s.sol` |
 | `frontend/` | React app; unit tests in `tests/`, E2E in `e2e/`, extra browser checks in `validation/` |
 | `shared/verification/` | verification logic shared by the frontend and the CLI |
@@ -218,18 +231,21 @@ Documents (mostly in Vietnamese):
 
 - Specification: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf) (v1.1 is the design document version, not the product version)
 - Sepolia acceptance with MetaMask: [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md)
-- Threat model: [docs/threat-model.md](docs/threat-model.md)
+- Threat model: [docs/threat-model.md](docs/threat-model.md), v2: [docs/v2/threat-model.md](docs/v2/threat-model.md)
 - Architecture decisions: [docs/adr.md](docs/adr.md)
 - Phase reports: [Phase 1 demo](docs/phase1-demo-report.md), [Phase 2A invariants](docs/phase2a-invariant-report.md), [Phase 2B verify](docs/phase2b-verify-report.md), [Phase 3 frontend](docs/phase3-frontend-report.md)
 - Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## Roadmap
 
-Ideas for later versions, none of them started:
+**2.0.0, in development.** The v2 contract and its tests are in `src/v2/` and `test/v2/`. It is **not deployed**; the live site still runs v1. Design: [docs/v2/design.md](docs/v2/design.md) (Vietnamese).
 
-- English UI
-- Independent security review
-- Timelock and on-chain execution, which would need new contracts (2.0.0)
+- On-chain execution: a passed proposal waits in a timelock, then pays from a treasury (OpenZeppelin Governor and TimelockController)
+- Voting by EIP-712 signature, submitted by another wallet
+- Abstain votes, a 30% quorum, and a guardian that can only cancel
+- Vote-history indexer with a REST API, English UI, mobile wallets, backup RPC endpoints
+
+An independent security audit is not planned for 2.0.0.
 
 How version numbers go up is described in the [changelog](CHANGELOG.md).
 
