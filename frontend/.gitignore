@@ -4,3 +4,4 @@ dist/
 # Kết quả chạy Playwright (ảnh lỗi, trace) — ảnh nghiệm thu lưu ở docs/phase3-screenshots/
 test-results/
 playwright-report/
+dist-v2/

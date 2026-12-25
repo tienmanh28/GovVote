@@ -7,10 +7,14 @@ import { formatEther, type Address } from "viem";
  * (không đổi sang Number).
  */
 export function formatGov(wei: bigint): string {
+  return formatAmount(wei, "GOV");
+}
+
+export function formatAmount(wei: bigint, unit: "GOV" | "ETH"): string {
   const negative = wei < 0n;
   const [intPart = "0", fracPart] = formatEther(negative ? -wei : wei).split(".");
   const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `${negative ? "-" : ""}${grouped}${fracPart ? `,${fracPart}` : ""} GOV`;
+  return `${negative ? "-" : ""}${grouped}${fracPart ? `,${fracPart}` : ""} ${unit}`;
 }
 
 /** 0x7099…79C8: rút gọn địa chỉ để không tràn màn hình hẹp. Địa chỉ đầy đủ vẫn hiện ở chỗ cần đối chiếu. */

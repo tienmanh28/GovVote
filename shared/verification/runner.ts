@@ -2,14 +2,11 @@
 import { chainProfile, chainError } from "../chains.ts";
 import {
   addressValid,
-  hashValid,
   inputValid,
   verifyEvidence,
   type Evidence,
-  type LogPosition,
   type ProposalEvidence,
   type ProposalStorage,
-  type VerificationBudget,
   type VerificationContext,
   type VerificationFailureReason,
   type VerificationInput,
@@ -17,11 +14,24 @@ import {
   type VerificationStatus,
   type VoteEvidence,
 } from "./core.ts";
-export type RpcRequest = (
-  method: string,
-  params: unknown[],
-  signal?: AbortSignal,
-) => Promise<unknown>;
+import {
+  DEFAULT_BUDGET,
+  VerificationProblem,
+  budgetValid,
+  createSession,
+  incomplete,
+  object,
+  uint,
+  type RpcRequest,
+  type SessionOptions,
+} from "./session.ts";
+export {
+  DEFAULT_BUDGET,
+  RpcResponseError,
+  VerificationProblem,
+  type RpcRequest,
+  type VerificationProgress,
+} from "./session.ts";
 export type RpcCodec = {
   encode(target: "gov" | "token", name: string, args: readonly unknown[]): string;
   decode(target: "gov" | "token", name: string, data: string): unknown;
@@ -31,93 +41,15 @@ export type RpcCodec = {
     log: Record<string, unknown>,
   ): Record<string, unknown>;
 };
-export type VerificationProgress = {
-  requests: number;
-  ranges: number;
-  logs: number;
-  through?: bigint;
-  head?: bigint;
-};
-export const DEFAULT_BUDGET: VerificationBudget = {
-  maxRequests: 200,
-  maxLogs: 50000,
-  maxDurationMs: 60000,
-  rangeSize: 10000n,
-  retries: 1,
-  requestTimeoutMs: 8000,
-};
-export class VerificationProblem extends Error {
-  constructor(
-    public status: VerificationStatus,
-    public reason: VerificationFailureReason,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-// Tách lỗi JSON-RPC khỏi lỗi mạng để không coi việc từ chối EIP-1898 là kết quả hợp lệ.
-export class RpcResponseError extends Error {
-  constructor(public readonly code?: number) {
-    super("RPC returned error");
-  }
-}
-// Hash xác định đúng một state dù RPC load balancer chuyển request sang node khác.
-const stateBlock = (hash: string) => ({ blockHash: hash, requireCanonical: true });
-const incomplete = (reason: VerificationFailureReason, message: string): never => {
-  throw new VerificationProblem("INCOMPLETE", reason, message);
-};
-function object(v: unknown): Record<string, unknown> {
-  if (!v || typeof v !== "object" || Array.isArray(v))
-    return incomplete("MISSING_DATA", "RPC không trả đối tượng bắt buộc.");
-  return v as Record<string, unknown>;
-}
-function uint(v: unknown): bigint {
-  if (typeof v === "bigint" && v >= 0n && v < 2n ** 256n) return v;
-  if (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) return BigInt(v);
-  if (typeof v === "string" && /^0x[0-9a-f]+$/i.test(v)) {
-    const n = BigInt(v);
-    if (n < 2n ** 256n) return n;
-  }
-  return incomplete("MISSING_DATA", "Thiếu số nguyên hợp lệ trong dữ liệu RPC.");
-}
-const hex = (n: bigint) => `0x${n.toString(16)}`;
-function position(raw: Record<string, unknown>): LogPosition {
-  if (raw.removed === true)
-    return incomplete("ANCHOR_CHANGED", "RPC trả log đã bị loại khỏi chain.");
-  if (!addressValid(raw.address) || !hashValid(raw.blockHash) || !hashValid(raw.transactionHash))
-    return incomplete("MALFORMED_EVENT", "Log thiếu address/hash hợp lệ.");
-  return {
-    address: raw.address,
-    blockHash: raw.blockHash,
-    transactionHash: raw.transactionHash,
-    blockNumber: uint(raw.blockNumber),
-    transactionIndex: uint(raw.transactionIndex),
-    logIndex: uint(raw.logIndex),
-  };
-}
-function budgetValid(b: VerificationBudget): boolean {
-  return (
-    [b.maxRequests, b.maxLogs, b.maxDurationMs, b.requestTimeoutMs].every(
-      (n) => Number.isSafeInteger(n) && n > 0,
-    ) &&
-    Number.isSafeInteger(b.retries) &&
-    b.retries >= 0 &&
-    b.retries <= 3 &&
-    typeof b.rangeSize === "bigint" &&
-    b.rangeSize >= 1n &&
-    b.rangeSize <= 10000n
-  );
-}
 export async function runVerification(
   input: VerificationInput,
   request: RpcRequest,
   codec: RpcCodec,
-  options: { signal?: AbortSignal; onProgress?: (p: VerificationProgress) => void } = {},
+  options: SessionOptions = {},
 ): Promise<VerificationResult> {
   const budget = { ...DEFAULT_BUDGET, ...input.budget };
-  const start = Date.now();
-  let requests = 0,
-    processedLogs = 0;
+  const session = createSession(request, budget, options);
+  const { stats, check, rpc, block, hasCode } = session;
   let context: VerificationContext | undefined;
   const evidence: Evidence = { ranges: [] };
   const finish = (
@@ -131,8 +63,8 @@ export async function runVerification(
     status,
     reason,
     message,
-    requests,
-    processedLogs,
+    requests: stats.requests,
+    processedLogs: stats.logs,
   });
   if (!inputValid(input) || !budgetValid(budget))
     return finish(
@@ -142,136 +74,27 @@ export async function runVerification(
         ? "ID, confirmations hoặc ngân sách không hợp lệ."
         : chainError(input.chainId),
     );
-  function check() {
-    if (options.signal?.aborted) incomplete("CANCELLED", "Lần kiểm chứng đã bị hủy.");
-    if (Date.now() - start >= budget.maxDurationMs)
-      incomplete("RESOURCE_LIMIT", "Đã hết ngân sách thời gian.");
-  }
-  async function rpc(method: string, params: unknown[]): Promise<unknown> {
-    for (let attempt = 0; ; attempt++) {
-      check();
-      if (requests >= budget.maxRequests)
-        incomplete("RESOURCE_LIMIT", "Đã hết ngân sách RPC requests.");
-      requests++;
-      options.onProgress?.({
-        requests,
-        ranges: evidence.ranges.length,
-        logs: processedLogs,
-        head: context?.head,
-      });
-      const controller = new AbortController();
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let abort: (() => void) | undefined;
-      const remaining = budget.maxDurationMs - (Date.now() - start);
-      try {
-        return await Promise.race([
-          request(method, params, controller.signal),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(
-              () => {
-                controller.abort();
-                reject(
-                  new VerificationProblem(
-                    remaining <= budget.requestTimeoutMs ? "INCOMPLETE" : "RPC_ERROR",
-                    remaining <= budget.requestTimeoutMs ? "RESOURCE_LIMIT" : "RPC_TIMEOUT",
-                    remaining <= budget.requestTimeoutMs
-                      ? "Đã hết ngân sách thời gian."
-                      : "RPC quá thời gian phản hồi.",
-                  ),
-                );
-              },
-              Math.min(remaining, budget.requestTimeoutMs),
-            );
-            abort = () => {
-              controller.abort();
-              reject(
-                new VerificationProblem("INCOMPLETE", "CANCELLED", "Lần kiểm chứng đã bị hủy."),
-              );
-            };
-            options.signal?.addEventListener("abort", abort, { once: true });
-          }),
-        ]);
-      } catch (err) {
-        if (err instanceof VerificationProblem && err.status === "INCOMPLETE") throw err;
-        if (err instanceof RpcResponseError && (method === "eth_call" || method === "eth_getCode"))
-          return incomplete(
-            "MISSING_DATA",
-            err.code === -32601 || err.code === -32602
-              ? "RPC không hỗ trợ đọc state theo blockHash (EIP-1898); không quay về số block."
-              : "RPC từ chối đọc state theo blockHash (EIP-1898), hash có thể không khả dụng; không quay về số block.",
-          );
-        if (attempt >= budget.retries)
-          throw err instanceof VerificationProblem
-            ? err
-            : new VerificationProblem(
-                "RPC_ERROR",
-                "RPC_FAILURE",
-                `Không đọc được RPC (${method}); vui lòng thử lại.`,
-              );
-      } finally {
-        if (timer !== undefined) clearTimeout(timer);
-        if (abort) options.signal?.removeEventListener("abort", abort);
-      }
-    }
-  }
-  async function block(n: bigint | "latest") {
-    const b = object(await rpc("eth_getBlockByNumber", [n === "latest" ? n : hex(n), false]));
-    if (!hashValid(b.hash)) return incomplete("MISSING_DATA", "Không đọc được hash block.");
-    const number = uint(b.number);
-    if (n !== "latest" && number !== n)
-      return incomplete("ANCHOR_CHANGED", "RPC trả sai block tham chiếu.");
-    return { number, hash: b.hash };
-  }
-  async function read(
+  const read = (
     target: "gov" | "token",
     address: string,
     name: string,
     args: readonly unknown[],
     at: string,
-  ): Promise<unknown> {
-    let data: string;
-    try {
-      data = codec.encode(target, name, args);
-    } catch {
-      return incomplete("MISSING_DATA", "ABI không hỗ trợ hàm bắt buộc.");
-    }
-    const raw = await rpc("eth_call", [{ to: address, data }, stateBlock(at)]);
-    if (typeof raw !== "string") return incomplete("MISSING_DATA", "RPC thiếu kết quả eth_call.");
-    try {
-      return codec.decode(target, name, raw);
-    } catch {
-      return incomplete("MISSING_DATA", "Không giải mã được dữ liệu contract theo ABI.");
-    }
-  }
-  async function logs(event: "ProposalCreated" | "VoteCast", from: bigint, to: bigint) {
-    const raw = await rpc("eth_getLogs", [
-      {
-        address: input.govVote,
-        topics: [codec.topic(event), `0x${input.proposalId.toString(16).padStart(64, "0")}`],
-        fromBlock: hex(from),
-        toBlock: hex(to),
-      },
-    ]);
-    if (!Array.isArray(raw)) return incomplete("MISSING_DATA", "RPC không trả danh sách logs.");
-    if (processedLogs + raw.length > budget.maxLogs)
-      return incomplete("RESOURCE_LIMIT", "Đã vượt ngân sách số logs.");
-    processedLogs += raw.length;
-    return raw.map((entry: unknown) => {
-      check();
-      const l = object(entry);
-      const pos = position(l);
-      let args: Record<string, unknown>;
-      try {
-        args = codec.event(event, l);
-      } catch {
-        return incomplete(
-          "MALFORMED_EVENT",
-          "Event không giải mã được theo ABI; không bỏ qua log.",
-        );
-      }
-      return { pos, args };
-    });
-  }
+  ) =>
+    session.call(
+      address,
+      () => codec.encode(target, name, args),
+      (raw) => codec.decode(target, name, raw),
+      at,
+    );
+  const logs = (event: "ProposalCreated" | "VoteCast", from: bigint, to: bigint) =>
+    session.logs(
+      input.govVote,
+      [codec.topic(event), `0x${input.proposalId.toString(16).padStart(64, "0")}`],
+      from,
+      to,
+      (log) => codec.event(event, log),
+    );
   try {
     const chainId = uint(await rpc("eth_chainId", []));
     if (chainId !== input.chainId)
@@ -288,6 +111,7 @@ export async function runVerification(
     if (head < 1n)
       return finish("INCOMPLETE", "NOT_CONFIRMED", "Chưa đủ block xác nhận để chọn H.");
     const anchor = await block(head);
+    stats.head = head;
     context = {
       chainId,
       latest: latest.number,
@@ -300,8 +124,7 @@ export async function runVerification(
       period: 0n,
       provenance: chainProfile(input.chainId)!.provenance,
     };
-    const govCode = await rpc("eth_getCode", [input.govVote, stateBlock(anchor.hash)]);
-    if (typeof govCode !== "string" || !/^0x(?:[0-9a-f]{2})+$/i.test(govCode))
+    if (!(await hasCode(input.govVote, anchor.hash)))
       return finish("INVALID_INPUT", "NO_CODE", "GovVote không có bytecode tại H.");
     const count = uint(await read("gov", input.govVote, "proposalCount", [], anchor.hash));
     if (input.proposalId > count) {
@@ -318,8 +141,7 @@ export async function runVerification(
     )
       return finish("MISMATCH", "PROPOSAL_MISMATCH", "Địa chỉ token không khớp cấu hình.");
     context.token = token;
-    const code = await rpc("eth_getCode", [token, stateBlock(anchor.hash)]);
-    if (typeof code !== "string" || !/^0x(?:[0-9a-f]{2})+$/i.test(code))
+    if (!(await hasCode(token, anchor.hash)))
       return finish("INVALID_INPUT", "NO_CODE", "GovToken không có bytecode tại H.");
     context.delay = uint(await read("gov", input.govVote, "votingDelayBlocks", [], anchor.hash));
     context.period = uint(await read("gov", input.govVote, "votingPeriodBlocks", [], anchor.hash));
@@ -411,13 +233,9 @@ export async function runVerification(
         evidence.votes.push(v);
       }
       evidence.ranges.push({ from, to });
-      options.onProgress?.({
-        requests,
-        ranges: evidence.ranges.length,
-        logs: processedLogs,
-        through: to,
-        head,
-      });
+      stats.ranges = evidence.ranges.length;
+      stats.through = to;
+      options.onProgress?.({ ...stats });
     }
     evidence.contractState = uint(
       await read("gov", input.govVote, "state", [input.proposalId], anchor.hash),
@@ -438,7 +256,7 @@ export async function runVerification(
     context.anchorStable = finalAnchor.hash.toLowerCase() === context.hash.toLowerCase();
     const result = verifyEvidence(input, context, evidence);
     check();
-    return { ...result, requests, processedLogs };
+    return { ...result, requests: stats.requests, processedLogs: stats.logs };
   } catch (err) {
     if (err instanceof VerificationProblem) return finish(err.status, err.reason, err.message);
     return finish(

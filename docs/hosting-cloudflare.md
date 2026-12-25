@@ -36,6 +36,7 @@ Biến build cho site thật. Mọi giá trị đều công khai, không điền
 | `VITE_RPC_FALLBACK_URLS` | tùy chọn tối đa hai URL, phân cách dấu phẩy, cùng chain/contract đã kiểm; để trống nếu không có |
 | `VITE_GOV_TOKEN` | `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156` |
 | `VITE_GOV_VOTE` | `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636` |
+| `VITE_GOVERNOR`, `VITE_TIMELOCK` | địa chỉ v2 sau khi deploy; điền cả hai hoặc không điền. Đặt cho Preview trước, Production chỉ khi phát hành 2.0.0 |
 
 VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API key, URL có credential vào dashboard VITE env hoặc repo. Default127.0.0.1:8545 chỉ dành local, không dùng cho người truy cập Pages. Trên Sepolia, web hỏi block mới mỗi 6 giây (Anvil: 1 giây) để không quá tải RPC miễn phí. Thử ngày 23/12/2026 trên Anvil giả lập chain 11155111 có Multicall3 (contract gộp nhiều lệnh đọc): trang danh sách gọi khoảng 40 request mỗi phút, và trang Verify cho kết quả VERIFIED.
 

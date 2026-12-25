@@ -11,6 +11,16 @@ const root = join(here, "..", "..");
 const targets = [
   { artifact: "out/GovVote.sol/GovVote.json", out: "src/abi/govVote.ts", name: "govVoteAbi" },
   { artifact: "out/GovToken.sol/GovToken.json", out: "src/abi/govToken.ts", name: "govTokenAbi" },
+  {
+    artifact: "out/GovVoteGovernor.sol/GovVoteGovernor.json",
+    out: "src/abi/governor.ts",
+    name: "governorAbi",
+  },
+  {
+    artifact: "out/TimelockController.sol/TimelockController.json",
+    out: "src/abi/timelock.ts",
+    name: "timelockAbi",
+  },
 ];
 
 for (const t of targets) {

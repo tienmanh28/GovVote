@@ -103,7 +103,7 @@ Web phải nói rõ ba giới hạn: người giữ chữ ký có thể không n
 2. Contract và test. Xong, PR #20.
 3. Review độc lập phần contract bằng phiên AI mới, chỉ đọc. Xong, [review.md](review.md). Đây không phải audit.
 4. Script deploy và script kiểm quyền chỉ đọc, chạy thử trên Anvil; bổ sung test theo review. Xong, xem [runbook](sepolia-runbook.md).
-5. Web, Verify và CLI cho v2.
+5. Web, Verify và CLI cho v2. Xong; nội dung ở mục 6.
 6. Hai ngôn ngữ, ví điện thoại, RPC dự phòng.
 7. Indexer và API.
 8. Owner deploy Sepolia và nghiệm thu: một proposal chi tiền thật, một bị bác, một bị guardian hủy, một phiếu nộp bằng chữ ký, một phiếu từ điện thoại.

@@ -12,7 +12,7 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 
 ## [Unreleased]
 
-Đang làm 2.0.0. Contract v2 chưa deploy; web vẫn chạy với contract v1.
+Đang làm 2.0.0. Contract v2 chưa deploy; web thật vẫn chạy bản 1.0.0 với contract v1.
 
 ### Thêm
 
@@ -20,6 +20,10 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 - 74 test cho v2, và CI kiểm invariant phải thật sự chạm tới Succeeded, Defeated, Executed ([scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh)).
 - Script deploy v2 với tham số cố định, và `CheckV2` chỉ đọc: kiểm vai trò, tham số, bytecode trên chain trước khi nạp quỹ. CI diễn tập cả quy trình trên Anvil. Hướng dẫn: [docs/v2/sepolia-runbook.md](docs/v2/sepolia-runbook.md).
 - Kết quả review độc lập bằng AI và cách xử lý từng điểm: [docs/v2/review.md](docs/v2/review.md).
+
+- Web cho v2, bật khi cấu hình đủ `VITE_GOVERNOR` và `VITE_TIMELOCK`: tạo proposal chi GOV hoặc ETH, ba lựa chọn phiếu, ký phiếu miễn phí cho ví khác nộp, xếp lịch, thực thi, hủy, trang Quỹ. Hành động của proposal được dịch thành lời từ calldata; lệnh nguy hiểm hoặc không đọc được thì có cảnh báo. Proposal v1 và mọi link cũ vẫn mở được, có nhãn lưu trữ.
+- Verify và CLI cho v2: đếm lại ba loại phiếu từ cả `VoteCast` và `VoteCastWithParams`, tính lại quorum và kết quả, kiểm hành động Timelock đã chạy đúng thứ được bỏ phiếu.
+- E2E v2 trên contract thật ở Anvil, chạy trong CI: chi quỹ trọn vòng, phiếu ký do ví khác nộp, guardian hủy, một ví không đủ thông qua.
 
 ### Sửa
 

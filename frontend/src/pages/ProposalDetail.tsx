@@ -34,6 +34,8 @@ export function ProposalDetail({ id }: { id: bigint }) {
   const wagmiConfig = useConfig();
   const { address, canWrite, isConnected, wrongChain } = useWallet();
   const latest = useCurrentBlock();
+  // Khi v2 là bản chính, danh sách của v1 nằm ở trang lưu trữ.
+  const listHref = cfg.v2 ? "#/v1" : "#/";
   const at = { blockNumber: latest } as const;
   const base = { address: cfg.govVote, abi: govVoteAbi } as const;
   const q = (enabled: boolean) => ({ enabled: latest !== undefined && enabled });
@@ -149,7 +151,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
   if (proposal.error) {
     return (
       <div className="space-y-3">
-        <a href="#/" className="text-sm text-link underline">
+        <a href={listHref} className="text-sm text-link underline">
           ← Danh sách proposal
         </a>
         <Notice tone="error">{toUserMessage(proposal.error)}</Notice>
@@ -197,7 +199,7 @@ export function ProposalDetail({ id }: { id: bigint }) {
   return (
     <div className="space-y-4">
       {stamp}
-      <a href="#/" className="inline-flex min-h-11 items-center text-sm text-link underline">
+      <a href={listHref} className="inline-flex min-h-11 items-center text-sm text-link underline">
         ← Danh sách proposal
       </a>
       <a

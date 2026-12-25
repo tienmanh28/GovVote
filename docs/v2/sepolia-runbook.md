@@ -86,7 +86,16 @@ Chỉ làm khi mục 4 đạt. Alice chuyển 200.000 GOV tới địa chỉ **T
 
 Trên Sepolia, token không có giá trị nên nạp một lần. Dự án có tiền thật phải nạp một khoản nhỏ, thử một lần chi và một lần guardian hủy, rồi mới nạp phần còn lại.
 
-## 7. Bằng chứng (điền sau khi làm)
+## 7. Nối web vào contract mới
+
+Ở Cloudflare Pages, thêm hai biến cho môi trường **Preview** trước để nghiệm thu, chỉ thêm cho **Production** lúc phát hành: `VITE_GOVERNOR` và `VITE_TIMELOCK` (địa chỉ công khai). Giữ nguyên bốn biến cũ. Đổi biến xong phải build lại. Xác minh một proposal bằng CLI, trong `scripts/verify`:
+
+```bash
+GOV_CHAIN_ID=11155111 GOV_RPC_URL="$SEPOLIA_RPC_URL" GOV_GOVERNOR="$GOVERNOR" GOV_TIMELOCK="$TIMELOCK" \
+  GOV_TOKEN="$GOV_TOKEN" GOV_PROPOSAL_ID=1 npm run verify
+```
+
+## 8. Bằng chứng (điền sau khi làm)
 
 | Việc | Tx hash | Block | Kết quả |
 |---|---|---|---|

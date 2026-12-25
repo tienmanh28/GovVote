@@ -29,6 +29,8 @@ export type AppConfig = {
   chainId: number;
   govVote: Address;
   govToken: Address;
+  /** Có khi cấu hình cả VITE_GOVERNOR và VITE_TIMELOCK; vắng mặt thì web chạy đúng như v1. */
+  v2?: { governor: Address; timelock: Address };
 };
 
 export type ParsedEnv = { ok: true; config: AppConfig } | { ok: false; errors: string[] };
@@ -67,7 +69,9 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
     errors.push(
       `VITE_RPC_URL bắt buộc khi dùng ${profile.displayName}; không tự chọn RPC công khai.`,
     );
-  const addr = (key: "VITE_GOV_VOTE" | "VITE_GOV_TOKEN"): Address | null => {
+  const addr = (
+    key: "VITE_GOV_VOTE" | "VITE_GOV_TOKEN" | "VITE_GOVERNOR" | "VITE_TIMELOCK",
+  ): Address | null => {
     const v = env[key]?.trim();
     if (!v) {
       errors.push(`Thiếu ${key} trong .env.local.`);
@@ -81,6 +85,10 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
   };
   const govVote = addr("VITE_GOV_VOTE");
   const govToken = addr("VITE_GOV_TOKEN");
+  // Thiếu một trong hai là cấu hình dở dang: báo lỗi thay vì lặng lẽ quay về v1.
+  const wantsV2 = !!(env.VITE_GOVERNOR?.trim() || env.VITE_TIMELOCK?.trim());
+  const governor = wantsV2 ? addr("VITE_GOVERNOR") : null;
+  const timelock = wantsV2 ? addr("VITE_TIMELOCK") : null;
   if (errors.length > 0 || !govVote || !govToken) return { ok: false, errors };
   return {
     ok: true,
@@ -90,6 +98,7 @@ export function parseEnv(env: Record<string, string | undefined>): ParsedEnv {
       govVote,
       govToken,
       ...(fallbackRpcUrls.length ? { fallbackRpcUrls } : {}),
+      ...(governor && timelock ? { v2: { governor, timelock } } : {}),
     },
   };
 }

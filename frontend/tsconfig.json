@@ -16,5 +16,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", "e2e", "vite.config.ts", "playwright.config.ts", "validation", "playwright.validation.config.ts", "playwright.reliability.config.ts"]
+  "include": ["src", "tests", "e2e", "e2e-v2", "vite.config.ts", "playwright.config.ts", "playwright.v2.config.ts", "validation", "playwright.validation.config.ts", "playwright.reliability.config.ts"]
 }

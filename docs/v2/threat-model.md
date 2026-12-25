@@ -1,6 +1,6 @@
 # GovVote v2: threat model
 
-Phạm vi: `src/v2/GovVoteGovernor.sol` ghép với `TimelockController` của OpenZeppelin 5.6.1 và GovToken của v1. Web, CLI và indexer v2 chưa có nên chưa nằm trong bảng. Contract **chưa audit**; kết quả review độc lập: [review.md](review.md). Threat model của v1: [../threat-model.md](../threat-model.md).
+Phạm vi: `src/v2/GovVoteGovernor.sol` ghép với `TimelockController` của OpenZeppelin 5.6.1 và GovToken của v1. Web, Verify và CLI v2 có bảng riêng ở cuối phần "Đã chặn". Indexer chưa có. Contract **chưa audit**; kết quả review độc lập: [review.md](review.md). Threat model của v1: [../threat-model.md](../threat-model.md).
 
 Thay đổi lớn nhất so với v1: có quỹ thật để mất. Tài sản cần bảo vệ là GOV và ETH trong Timelock, rồi mới tới tính đúng của phiếu.
 
@@ -23,6 +23,19 @@ Thay đổi lớn nhất so với v1: có quỹ thật để mất. Tài sản c
 | Guardian lấy tiền hoặc tự đổi quyền | Guardian chỉ gọi được `cancel` | `test_GuardianHasNoOtherPower` |
 | Chép nội dung proposal rồi gửi trước | Đuôi `#proposer=0x…` trong mô tả | `test_ProposerSuffixBlocksFrontRunning` |
 
+### Web, Verify và CLI
+
+| Mối đe dọa | Biện pháp | Test |
+|---|---|---|
+| Mô tả nói một đằng, lệnh làm một nẻo | Web dịch từ calldata, không từ mô tả; chỉ dịch khi đúng contract và mã hóa ngược ra y hệt | `frontend/tests/v2.test.ts`, mục "đọc hành động" |
+| Proposal đổi quyền hoặc đổi luật lẫn giữa proposal chi tiền | Cảnh báo đỏ ở danh sách, trang chi tiết và trang nộp phiếu | cùng file; `e2e-v2/02-pages.spec.ts` |
+| RPC trả mô tả giả | Mô tả phải khớp mã băm trong contract | test "tìm mô tả" |
+| Nhập "5.000" bị hiểu là 5 | Đọc số theo đúng kiểu trang hiển thị, hiện lại lệnh trước khi gửi, chỗ mơ hồ thì từ chối | mục "đọc số tiền" |
+| Gửi tiền vào contract của chính hệ thống, gõ nhầm địa chỉ | Kiểm checksum, chặn bốn địa chỉ đó và 0x0 | mục "địa chỉ nhận" |
+| Phiếu ký bị sửa, nộp lại, hoặc của mạng khác | Gọi thử `castVoteBySig` trước khi cho nộp; chỉ ký khi proposal Active | mục "phiếu ký"; `e2e-v2/01-flow.spec.ts` |
+| Bỏ sót phiếu đi qua `castVoteWithReasonAndParams` | Verify đọc cả hai event | `frontend/tests/governorVerification.test.ts` |
+| Quỹ chi khác thứ được bỏ phiếu | Verify so từng `CallExecuted` của đúng lệnh | cùng file, nhóm "bằng chứng bị sửa" |
+
 ## Còn lại, chấp nhận có chủ đích
 
 - **Ai gom đủ GOV thì điều khiển được quỹ.** Từ 300.000 GOV trở lên là tự đạt quorum: Bob chỉ cần thêm 50.000 GOV, hoặc được quỹ delegate cho (`test_KnownLimit_TreasuryDelegationBreaksSingleWalletRule`). Khóa chờ và guardian chỉ cho cơ hội phản ứng. Mua hoặc vay GOV **trước** snapshot vẫn được tính, như v1.
@@ -37,6 +50,9 @@ Thay đổi lớn nhất so với v1: có quỹ thật để mất. Tài sản c
 - **Chữ ký không có hạn riêng.** Nó hết tác dụng khi đã dùng, khi nonce đổi hoặc khi hết giờ bỏ phiếu. Người giữ chữ ký có thể không nộp; người ký vẫn tự bỏ phiếu được (`test_SignerCanStillVoteDirectly`), nhưng muốn đổi ý thì giao dịch của họ phải vào block trước. Không có hàm hủy chữ ký.
 - **Chữ ký gắn với số thứ tự proposal, không gắn với nội dung.** Nếu chain đổi nhánh (reorg) làm proposal số đó mang nội dung khác, chữ ký cũ vẫn hợp lệ. Web chỉ cho ký khi proposal đã Active, tức ít nhất 16 block sau khi tạo.
 - **Ví có code được kiểm chữ ký theo ERC-1271.** Điều này gồm cả ví thường đã gắn code theo EIP-7702; chữ ký khi đó hợp lệ hay không do code của ví quyết định. Code không hỗ trợ ERC-1271 thì phải bỏ phiếu trực tiếp (`test_WalletWithCodeButNoErc1271MustVoteDirectly`).
+
+- **Verify và web tin vào một RPC mỗi lần đọc.** RPC nói dối nhất quán cả event lẫn storage thì không phát hiện được. Weight của từng phiếu chưa so với `getPastVotes`.
+- **Link phiếu ký ai cầm cũng nộp được.** Đó là mục đích của nó. Mã phiếu chỉ chứa dữ liệu sẽ công khai trên chain và nằm sau dấu `#`, trình duyệt không gửi phần này lên máy chủ.
 
 ## Cách đo chất lượng test
 

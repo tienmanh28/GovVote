@@ -17,6 +17,13 @@ import { ProposalDetail } from "./pages/ProposalDetail.tsx";
 import { ProposalList } from "./pages/ProposalList.tsx";
 import { VerifyProposal } from "./pages/VerifyProposal.tsx";
 import { WalletDashboard } from "./pages/WalletDashboard.tsx";
+import { V2Guard } from "./components/v2/V2Guard.tsx";
+import { CreateProposalV2 } from "./pages/v2/CreateProposalV2.tsx";
+import { ProposalDetailV2 } from "./pages/v2/ProposalDetailV2.tsx";
+import { ProposalListV2 } from "./pages/v2/ProposalListV2.tsx";
+import { SubmitBallot } from "./pages/v2/SubmitBallot.tsx";
+import { Treasury } from "./pages/v2/Treasury.tsx";
+import { VerifyProposalV2 } from "./pages/v2/VerifyProposalV2.tsx";
 
 function useRoute(): Route {
   const [hash, setHash] = useState(window.location.hash);
@@ -36,7 +43,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
     <a
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${active ? "fill-nav text-ink" : "text-body hover:bg-field"}`}
+      className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-semibold sm:px-4 ${active ? "fill-nav text-ink" : "text-body hover:bg-field"}`}
     >
       {children}
     </a>
@@ -53,24 +60,49 @@ function BlockInfo() {
   );
 }
 
+/** Trang của v2; trả null khi route thuộc v1 hoặc dùng chung cho cả hai. */
+function v2Page(route: Route) {
+  switch (route.name) {
+    case "list":
+      return <ProposalListV2 />;
+    case "create":
+      return <CreateProposalV2 />;
+    case "treasury":
+      return <Treasury />;
+    case "ballot":
+      return <SubmitBallot key={route.code} code={route.code} />;
+    case "v2detail":
+      return <ProposalDetailV2 key={route.id.toString()} id={route.id} />;
+    default:
+      return null;
+  }
+}
+
 export function App() {
-  const profile = requireChainProfile(useAppConfig().chainId);
+  const cfg = useAppConfig();
+  const profile = requireChainProfile(cfg.chainId);
   const wallet = useWallet();
   const route = useRoute();
-  const page =
-    route.name === "verify" ? (
-      <VerifyProposal key={route.id.toString()} id={route.id} />
-    ) : route.name === "list" ? (
-      <ProposalList />
-    ) : route.name === "detail" ? (
-      <ProposalDetail key={route.id.toString()} id={route.id} />
-    ) : route.name === "create" ? (
-      <CreateProposal />
-    ) : route.name === "wallet" ? (
-      <WalletDashboard />
-    ) : (
-      <Notice tone="error">Không có trang này.</Notice>
-    );
+  // Có Governor và Timelock trong cấu hình thì v2 là bản chính; v1 lùi về trang lưu trữ #/v1.
+  const newer = cfg.v2 ? v2Page(route) : null;
+  const archived = !!cfg.v2 && ["v1", "detail", "verify"].includes(route.name);
+  const page = newer ? (
+    <V2Guard>{newer}</V2Guard>
+  ) : route.name === "v2verify" && cfg.v2 ? (
+    <VerifyProposalV2 key={route.id.toString()} id={route.id} />
+  ) : route.name === "verify" ? (
+    <VerifyProposal key={route.id.toString()} id={route.id} />
+  ) : route.name === "list" || route.name === "v1" ? (
+    <ProposalList />
+  ) : route.name === "detail" ? (
+    <ProposalDetail key={route.id.toString()} id={route.id} />
+  ) : route.name === "create" ? (
+    <CreateProposal />
+  ) : route.name === "wallet" ? (
+    <WalletDashboard />
+  ) : (
+    <Notice tone="error">Không có trang này.</Notice>
+  );
 
   return (
     <div className="min-h-screen">
@@ -83,12 +115,17 @@ export function App() {
             <BlockInfo />
           </div>
           <nav className="flex flex-wrap gap-1" aria-label="Điều hướng chính">
-            <NavLink href="#/" active={route.name === "list" || route.name === "detail"}>
+            <NavLink href="#/" active={["list", "detail", "v2detail"].includes(route.name)}>
               Proposal
             </NavLink>
             <NavLink href="#/create" active={route.name === "create"}>
               Tạo proposal
             </NavLink>
+            {cfg.v2 && (
+              <NavLink href="#/treasury" active={route.name === "treasury"}>
+                Quỹ
+              </NavLink>
+            )}
             <NavLink href="#/wallet" active={route.name === "wallet"}>
               Ví của tôi
             </NavLink>
@@ -97,7 +134,18 @@ export function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        {route.name === "verify" ? (
+        {archived && (
+          <div className="mb-4" data-testid="v1-archive">
+            <Notice title="Bản lưu trữ v1">
+              Contract cũ chỉ ghi nhận ý kiến, không chi tiền và không có phiếu Abstain. Kết quả vẫn
+              xem và xác minh được.{" "}
+              <a className="font-semibold text-link underline" href="#/">
+                Về proposal hiện tại
+              </a>
+            </Notice>
+          </div>
+        )}
+        {route.name === "verify" || route.name === "v2verify" ? (
           page
         ) : (
           <ConfigGuard>
@@ -108,8 +156,8 @@ export function App() {
         )}
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-8 text-xs text-muted">
-        GovVote v{version} · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp,
-        không tự thực thi kết quả.
+        GovVote v{version} · {profile.displayName} (chainId {profile.chainId}) · DAO Voting DApp,{" "}
+        {cfg.v2 ? "kết quả thực thi qua timelock." : "không tự thực thi kết quả."}
       </footer>
     </div>
   );

@@ -5,11 +5,11 @@
 
 ## Snapshot (đo ngày 25/12/2026, tối đa 40 dòng)
 
-- **Đang làm 2.0.0** theo [v2/design.md](v2/design.md). Bước 1 tới 3 xong (PR #20 và [review](v2/review.md)); bước 4 (script deploy, vá test) ở nhánh `feat/v2-deploy`. Contract v2 chưa deploy, chưa audit.
+- **Đang làm 2.0.0** theo [v2/design.md](v2/design.md). Bước 1 tới 4 xong (PR #20, #21 và [review](v2/review.md)); bước 5 (web, Verify, CLI) ở nhánh `feat/v2-web`. Contract v2 chưa deploy, chưa audit.
 - **Phiên bản sản phẩm: 1.0.0**, đặt trong `frontend/package.json` và `scripts/verify/package.json`; quy tắc nâng số ở `CHANGELOG.md`. "v1.1" là phiên bản bản thiết kế.
-- main = `507b859` (merge PR #20) khi mở nhánh này. PR #1 tới #20 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- main = `0495117` (merge PR #21) khi mở nhánh này. PR #1 tới #21 đã merge. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 128 (v1 54, v2 74), Vitest 233 (gồm 48 test tương phản của theme), CLI 38, Playwright 89 (53 + 12 + 3 + 21).
+- Số test chuẩn: Forge 128 (v1 54, v2 74), Vitest 344 (gồm 48 test tương phản của theme), CLI 41, Playwright 95 (v1: 53 + 12 + 3 + 21; v2: 6).
 - Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime (v1, đóng băng). GovVoteGovernor 20.867 B, giới hạn 24.576 B.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
@@ -18,7 +18,7 @@
   - 23/12/2026: 4 ví demo đã tự delegate, proposal #1 Defeated và #2 Succeeded, cả hai VERIFIED. CHƯA audit.
 - Deploy lên mạng đã có Glamsterdam bằng Foundry 1.7.1 phải thêm `--skip-simulation`, nếu không sẽ hết gas.
 - Giao diện: design system tím đêm trong `frontend/src/styles/theme.css`. Đổi màu chỉ sửa file này, không viết màu trực tiếp trong component.
-- Cloudflare Pages: https://govvote.pages.dev, tự deploy khi main đổi. MetaMask thật (F1): đã chạy trên máy tính, kết quả và các ca chưa kiểm ở [acceptance-sepolia.md](acceptance-sepolia.md).
+- Cloudflare Pages: https://govvote.pages.dev, chỉ đổi khi nhánh `production` đổi (Owner đã chuyển 25/12/2026); `main` chỉ tạo bản Preview. MetaMask thật (F1): đã chạy trên máy tính, kết quả và các ca chưa kiểm ở [acceptance-sepolia.md](acceptance-sepolia.md).
 - Trang Verify tự chạy khi mở (`VerifyProposal.tsx`); đổi confirmations thì chờ người dùng bấm.
 - F1 phát hiện: mỗi block mới, trang bị thay bằng spinner nên giật. Đã sửa bằng `frontend/src/lib/heldSnapshot.ts`:
   trang chỉ vẽ ảnh chụp trọn vẹn của một block và giữ nó tới khi block mới đọc xong. Test: `frontend/validation/p3-fix-05-block-refresh.spec.ts`.
@@ -33,8 +33,8 @@ Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp các invariant của một contra
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `feat/v2-deploy`.
-2. Owner tạo nhánh `production` từ `v1.0.0` và đổi production branch trên Cloudflare ([hosting-cloudflare.md](hosting-cloudflare.md)), trước khi có PR đụng tới web. Các bước sau theo mục 7 của [v2/design.md](v2/design.md).
+1. Owner review và merge PR `feat/v2-web`.
+2. Hai ngôn ngữ, ví điện thoại, RPC dự phòng. Các bước sau theo mục 7 của [v2/design.md](v2/design.md).
 3. Theo dõi yêu cầu gỡ cảnh báo của MetaMask (link trong acceptance-sepolia.md).
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
