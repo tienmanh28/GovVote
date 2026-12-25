@@ -18,7 +18,7 @@ PR-C chỉ chuẩn bị build/header và kiểm local. Không tạo project, k�
 
 | Mục | Giá trị Owner thiết lập khi đã duyệt deploy |
 |---|---|
-| Repository/branch | repo GovVote, branch main sau khi Owner merge A → B → C |
+| Repository/branch | repo GovVote, production branch là `production` (từ 2.0.0). `main` và các nhánh khác chỉ tạo bản xem trước. Owner thiết lập một lần: `git push origin "v1.0.0^{commit}:refs/heads/production"`, rồi đổi ở Settings → Builds → Branch control |
 | Root directory | `frontend` |
 | Build command | `npm ci --ignore-scripts && npm run build` |
 | Build output directory | `dist` (tính từ root frontend) |
@@ -42,7 +42,7 @@ VITE_* nằm trong bundle công khai. Không đưa private key, mnemonic, API ke
 ## Các bước dashboard Owner tự làm sau này
 
 1. **Chưa làm trong E1:** Owner duyệt việc tạo/kết nối Pages project; kết nối repo có thể tự kích hoạt build/deploy, không bấm trong lúc chỉ chuẩn bị.
-2. Khi đã được duyệt, vào Workers & Pages, chọn Pages/Git integration và repo; UI/dashboard thực tế chưa xác minh trong nhiệm vụ này. Chọn main và root/build/output/Node theo bảng, không dùng preset chạy deploy contract.
+2. Khi đã được duyệt, vào Workers & Pages, chọn Pages/Git integration và repo; UI/dashboard thực tế chưa xác minh trong nhiệm vụ này. Chọn production branch và root/build/output/Node theo bảng, không dùng preset chạy deploy contract.
 3. Thiết lập env công khai cho production và preview riêng; kiểm chain, địa chỉ và origin RPC bằng mắt. Chỉ dùng deployment đã hậu kiểm, không đưa key vào VITE_*.
 4. Owner cho phép mới bắt đầu build/deploy. Kiểm build log, `dist/index.html`, assets và `dist/_headers`; nếu đổi RPC phải **build lại**, không sửa tay dist. Có thể tải artifact để kiểm trước quyết định publish theo giao diện Pages; khả năng thao tác dashboard chưa kiểm thực tế.
 5. Sau deploy được duyệt: kiểm HTTP response có CSP/nosniff/referrer/permissions, route hash, RPC/CORS, wallet và ba viewport; domain/TLS/CDN/MetaMask F1 phải ghi bằng chứng mới. Không coi kiểm local là chứng minh Pages đã cấu hình đúng.

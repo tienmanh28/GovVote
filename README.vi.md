@@ -194,14 +194,15 @@ Sepolia bắt buộc `TOKEN_RECIPIENT` là broadcaster thực, nhận toàn bộ
 | Lớp | Phạm vi | Kết quả |
 |---|---|---|
 | Foundry, contract v1 | unit, fuzz (đầu vào ngẫu nhiên, 1.000 runs) và invariant (bất biến, 256 runs, depth 50) cho GovToken và GovVote, kèm guard của script deploy | 54 passed |
-| Foundry, Governor v2 | unit 34, chữ ký EIP-712 9, fuzz 3 và invariant 3 (256 runs, depth 100): trọn vòng đời, quorum, guardian, quyền trên quỹ, reentrancy | 49 passed |
-| **Tổng `forge test`** | 9 suite | **103 passed** |
+| Foundry, Governor v2 | unit 36, quyền và giới hạn đã biết 9, chữ ký EIP-712 12, script deploy 11, fuzz 3 và invariant 3 (256 runs, depth 100) | 74 passed |
+| **Tổng `forge test`** | 11 suite | **128 passed** |
+| Diễn tập deploy | [rehearse-v2.sh](scripts/ci/rehearse-v2.sh) chạy runbook v2 trên Anvil: deploy, kiểm quyền, chi quỹ, guardian hủy | chạy trong CI |
 | Mutation (CLI, cố ý làm hỏng code) | Bỏ bước khử log trùng trong `aggregateVotes` thì test CLI phát hiện | phát hiện được |
 | Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session | **233 passed** (16 file) |
 | Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block, chain quá ngắn | **38 passed** |
 | Playwright (trình duyệt) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
-Giới hạn độ phủ đã biết của bộ v1: nó không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). Bộ v2 khắc phục điều này: CI chạy [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) và báo đỏ nếu dưới 85% lượt chạm Succeeded (đo được: khoảng 99%) hoặc dưới 70% chạm Executed (đo được: khoảng 94%).
+Giới hạn độ phủ đã biết của bộ v1: nó không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). Bộ v2 khắc phục điều này: CI chạy [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) và báo đỏ nếu dưới 85% lượt chạm Succeeded (đo được: khoảng 98%) hoặc dưới 70% chạm Executed (đo được: khoảng 93%).
 
 ## Bảo mật và giới hạn đã biết
 
@@ -245,7 +246,7 @@ Tài liệu (phần lớn bằng tiếng Việt):
 - Phiếu trắng Abstain, quorum 30%, và guardian (ví gác cổng) chỉ có quyền hủy
 - Indexer lịch sử vote kèm REST API, giao diện tiếng Anh, ví trên điện thoại, RPC dự phòng
 
-2.0.0 không gồm audit bảo mật độc lập.
+Contract đã được [review độc lập bằng AI](docs/v2/review.md): không có lỗi Critical, High hay Medium. Đó không phải audit, và 2.0.0 không gồm audit.
 
 Cách nâng số phiên bản ghi ở [CHANGELOG](CHANGELOG.md).
 
