@@ -28,6 +28,7 @@ async function setup(page: Page) {
     held: false,
     release: () => {},
     primary: false,
+    blockPrimary: false,
     secondary: false,
     wrongSecondary: false,
     wrongHistory: false,
@@ -40,6 +41,7 @@ async function setup(page: Page) {
     const u = new URL(route.request().url());
     if (u.hostname === "127.0.0.1" && u.port === "4174") return route.continue();
     const source = u.hostname;
+    if (source === "primary.invalid" && c.blockPrimary) return route.abort("blockedbyclient");
     const body = route.request().postDataJSON() as {
       id: number;
       method: string;
@@ -211,6 +213,13 @@ test("primary lỗi => fallback hợp lệ; phục hồi primary bằng retry", 
   c.primary = false;
   await page.getByRole("button", { name: "Thử lại RPC chính" }).click();
   await expect(page.getByText("RPC đang dùng (primary):", { exact: false })).toBeVisible();
+});
+test("RPC chính bị chặn ở tầng mạng: vẫn hiện dữ liệu từ fallback", async ({ page }) => {
+  const c = await setup(page);
+  c.blockPrimary = true;
+  await page.goto("/#/");
+  await expect(page.getByText("RPC đang dùng (fallback):", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("proposal-count")).toContainText("2 proposal");
 });
 for (const wrong of [false, true])
   test(`không còn endpoint, fallback wrong chain=${wrong}`, async ({ page }) => {

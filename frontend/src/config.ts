@@ -117,8 +117,11 @@ export function makeWagmiConfig(cfg: AppConfig, onFailure?: () => void) {
         return await original.request(args, options);
       } catch (error) {
         // Contract revert không phải lý do tự chuyển nguồn đọc.
+        // eth_getLogs cũng không: RPC công khai giới hạn khoảng block rất khác nhau (100 tới 10.000), một lệnh bị
+        // từ chối không có nghĩa endpoint chết. Endpoint chết thật vẫn lộ ra ở eth_call và eth_blockNumber.
         const e = error as { code?: number; message?: string };
-        if (e.code !== 3 && !/revert/i.test(e.message ?? "")) onFailure?.();
+        if (args.method !== "eth_getLogs" && e.code !== 3 && !/revert/i.test(e.message ?? ""))
+          onFailure?.();
         throw error;
       }
     };
