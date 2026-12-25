@@ -198,9 +198,9 @@ Sepolia bắt buộc `TOKEN_RECIPIENT` là broadcaster thực, nhận toàn bộ
 | **Tổng `forge test`** | 11 suite | **128 passed** |
 | Diễn tập deploy | [rehearse-v2.sh](scripts/ci/rehearse-v2.sh) chạy runbook v2 trên Anvil: deploy, kiểm quyền, chi quỹ, guardian hủy | chạy trong CI |
 | Mutation (CLI, cố ý làm hỏng code) | Bỏ bước khử log trùng trong `aggregateVotes` thì test CLI phát hiện | phát hiện được |
-| Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session | **233 passed** (16 file) |
-| Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block, chain quá ngắn | **38 passed** |
-| Playwright (trình duyệt) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
+| Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session; v2: đọc hành động, phiếu ký, bằng chứng bị sửa | **344 passed** (18 file) |
+| Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block, chain quá ngắn, cấu hình v2 sai | **41 passed** |
+| Playwright (trình duyệt) | validation 53, reliability 12, final UI 3, E2E 21, E2E v2 6 | **95 passed** |
 
 Giới hạn độ phủ đã biết của bộ v1: nó không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). Bộ v2 khắc phục điều này: CI chạy [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) và báo đỏ nếu dưới 85% lượt chạm Succeeded (đo được: khoảng 98%) hoặc dưới 70% chạm Executed (đo được: khoảng 93%).
 
@@ -222,7 +222,7 @@ Lấy từ [docs/threat-model.md](docs/threat-model.md) và ghi chép tiến đ�
 | `src/` | `GovToken.sol`, `GovVote.sol` (v1, đang chạy trên Sepolia); `v2/GovVoteGovernor.sol` (đang làm) |
 | `test/` | unit, fuzz, invariant test, `mocks/`; `v2/` cho Governor |
 | `script/` | `Deploy.s.sol`, `SeedDemo.s.sol` |
-| `frontend/` | ứng dụng React; unit test ở `tests/`, E2E ở `e2e/`, kiểm tra trình duyệt bổ sung ở `validation/` |
+| `frontend/` | ứng dụng React; unit test ở `tests/`, E2E ở `e2e/` (v1) và `e2e-v2/`, kiểm tra trình duyệt bổ sung ở `validation/` |
 | `shared/verification/` | logic verification dùng chung cho frontend và CLI |
 | `scripts/verify/` | CLI chỉ đọc, đối chiếu event `VoteCast` với storage |
 | `docs/` | đặc tả, báo cáo, threat model, ADR, ảnh màn hình |
@@ -239,7 +239,7 @@ Tài liệu (phần lớn bằng tiếng Việt):
 
 ## Roadmap
 
-**2.0.0, đang làm.** Contract v2 và test nằm ở `src/v2/` và `test/v2/`. Bản này **chưa deploy**; trang web đang chạy vẫn là v1. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
+**2.0.0, đang làm.** Contract v2 và test nằm ở `src/v2/` và `test/v2/`. Web, Verify và CLI đã hỗ trợ v2 và vẫn chạy như v1 cho tới khi có `VITE_GOVERNOR` và `VITE_TIMELOCK`. Bản này **chưa deploy**; trang web đang chạy vẫn là v1. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
 
 - Thực thi on-chain: proposal thắng đi qua timelock (khóa chờ) rồi mới chi tiền từ quỹ (OpenZeppelin Governor và TimelockController)
 - Bỏ phiếu bằng chữ ký EIP-712, ví khác nộp hộ

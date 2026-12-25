@@ -198,9 +198,9 @@ Sepolia requires `TOKEN_RECIPIENT` to equal the actual broadcaster, which receiv
 | **`forge test` total** | 11 suites | **128 passed** |
 | Deploy rehearsal | [rehearse-v2.sh](scripts/ci/rehearse-v2.sh) runs the v2 runbook on Anvil: deploy, permission check, treasury payment, guardian cancel | runs in CI |
 | Mutation (CLI) | Removing the log de-duplication step in `aggregateVotes` is caught by the CLI tests | detected |
-| Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic | **233 passed** (16 files) |
-| Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows, chain too short | **38 passed** |
-| Playwright (browser) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
+| Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic; v2 action decoding, signed ballots, tampered-evidence cases | **344 passed** (18 files) |
+| Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows, chain too short, v2 configuration errors | **41 passed** |
+| Playwright (browser) | validation 53, reliability 12, final UI 3, E2E 21, E2E v2 6 | **95 passed** |
 
 Known coverage limit of the v1 suite: it does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). The v2 suite fixes this: CI runs [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) and fails if fewer than 85% of runs reach Succeeded (measured: about 98%) or 70% reach Executed (measured: about 93%).
 
@@ -222,7 +222,7 @@ From [docs/threat-model.md](docs/threat-model.md) and the project progress notes
 | `src/` | `GovToken.sol`, `GovVote.sol` (v1, live on Sepolia); `v2/GovVoteGovernor.sol` (in development) |
 | `test/` | unit, fuzz and invariant tests, `mocks/`; `v2/` for the Governor |
 | `script/` | `Deploy.s.sol`, `SeedDemo.s.sol` |
-| `frontend/` | React app; unit tests in `tests/`, E2E in `e2e/`, extra browser checks in `validation/` |
+| `frontend/` | React app; unit tests in `tests/`, E2E in `e2e/` (v1) and `e2e-v2/`, extra browser checks in `validation/` |
 | `shared/verification/` | verification logic shared by the frontend and the CLI |
 | `scripts/verify/` | read-only CLI that checks `VoteCast` events against storage |
 | `docs/` | spec, reports, threat model, ADRs, screenshots |
@@ -239,7 +239,7 @@ Documents (mostly in Vietnamese):
 
 ## Roadmap
 
-**2.0.0, in development.** The v2 contract and its tests are in `src/v2/` and `test/v2/`. It is **not deployed**; the live site still runs v1. Design: [docs/v2/design.md](docs/v2/design.md) (Vietnamese).
+**2.0.0, in development.** The v2 contract and its tests are in `src/v2/` and `test/v2/`. The web app, verifier and CLI already support v2 and stay on v1 until `VITE_GOVERNOR` and `VITE_TIMELOCK` are set. v2 is **not deployed**; the live site still runs v1. Design: [docs/v2/design.md](docs/v2/design.md) (Vietnamese).
 
 - On-chain execution: a passed proposal waits in a timelock, then pays from a treasury (OpenZeppelin Governor and TimelockController)
 - Voting by EIP-712 signature, submitted by another wallet

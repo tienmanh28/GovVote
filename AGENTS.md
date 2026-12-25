@@ -13,7 +13,8 @@
 - `test/`: `GovToken.t.sol`, `GovVote.t.sol`, `GovVoteFuzz.t.sol`, `GovVoteInvariant.t.sol`, `mocks/MockVotes.sol`; `v2/` cho Governor (dùng chung `V2TestBase.sol`).
 - `script/`: `Deploy.s.sol`, `SeedDemo.s.sol` (v1, forge script); `v2/DeployV2.s.sol`, `v2/CheckV2.s.sol` (chỉ đọc), tham số cố định ở `v2/V2Config.sol`.
 - `scripts/verify/`: script TypeScript đối chiếu event `VoteCast` với storage.
-- `frontend/`: Vite + React + TypeScript + Tailwind; unit test ở `tests/`, E2E ở `e2e/`.
+- `frontend/`: Vite + React + TypeScript + Tailwind; unit test ở `tests/`, E2E ở `e2e/` (v1) và `e2e-v2/`. Trang, component, logic của v2 ở `src/{pages,components,lib}/v2/`; chỉ bật khi có `VITE_GOVERNOR` và `VITE_TIMELOCK`.
+- `shared/verification/`: lõi Verify dùng chung cho web và CLI. `session.ts` đọc RPC có ngân sách, `core.ts` + `runner.ts` cho v1, `governor.ts` + `governorCodec.ts` cho v2.
 - `docs/`: đặc tả PDF, báo cáo từng phase, `threat-model.md`, `adr.md`, `PROJECT_STATE.md`, `PROGRESS.md`, `phase3-screenshots/`.
 - `lib/`: forge-std và openzeppelin-contracts (git submodule). `.gas-snapshot` ở gốc repo.
 
@@ -39,6 +40,7 @@ Script verify:
 
 - `cd scripts/verify && npm ci --ignore-scripts`
 - `npm test`, `npm run typecheck`
+- v2: `GOV_GOVERNOR=… GOV_TIMELOCK=… GOV_TOKEN=… GOV_PROPOSAL_ID=<id> npm run verify` (exit 0 = VERIFIED, 1 = MISMATCH, 2 = lỗi cấu hình hoặc RPC, 3 = chưa đủ dữ liệu)
 - `GOV_VOTE=<địa chỉ GovVote> npm run verify` (exit 0 = VERIFIED, 1 = MISMATCH, 2 = lỗi cấu hình hoặc RPC)
 
 Frontend:
@@ -46,7 +48,8 @@ Frontend:
 - `cd frontend && npm ci --ignore-scripts`
 - Sau `forge build` thì chạy `npm run sync-abi` (sinh `src/abi/*.ts`).
 - `npm run dev`, `npm run build`, `npm run preview`, `npm run typecheck`, `npm test` (Vitest)
-- E2E: `npm run test:e2e` (build rồi chạy Playwright), hoặc `npx vite build && npx playwright test --workers=1`. Cần Anvil đã dựng chain và `frontend/.env.local` đúng địa chỉ. Máy mới cần `npx playwright install chromium` và `sudo npx playwright install-deps chromium`.
+- E2E v2: sau `prepare-chain.sh` chạy thêm `./scripts/ci/prepare-v2-chain.sh`, rồi `npm run test:e2e:v2` (khoảng 3 phút). `SHOTS=<thư mục>` để lưu ảnh ba kích thước màn hình.
+- E2E v1: `npm run test:e2e` (build rồi chạy Playwright), hoặc `npx vite build && npx playwright test --workers=1`. Cần Anvil đã dựng chain và `frontend/.env.local` đúng địa chỉ. Máy mới cần `npx playwright install chromium` và `sudo npx playwright install-deps chromium`.
 
 ## 4. Thứ tự đọc khi bắt đầu phiên
 
