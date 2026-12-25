@@ -130,4 +130,72 @@ contract GovVoteGovernorSignatureTest is V2TestBase {
         governor.castVoteBySig(next, FOR, address(wallet), wrongOwner);
         assertEq(governor.castVoteBySig(next, FOR, address(wallet), _sign(voterKeys[3], digest)), 150_000 ether);
     }
+
+    // ------------------- chữ ký mở rộng: castVoteWithReasonAndParamsBySig -------------------
+
+    /// @dev Digest của phiếu kèm lý do và params, tự dựng theo chuẩn như _ballotDigest.
+    function _extendedDigest(uint8 support, string memory reason, bytes memory params, uint256 nonce)
+        internal
+        view
+        returns (bytes32)
+    {
+        bytes32 structHash = keccak256(
+            abi.encode(
+                keccak256(
+                    "ExtendedBallot(uint256 proposalId,uint8 support,address voter,uint256 nonce,string reason,bytes params)"
+                ),
+                id,
+                support,
+                voters[0],
+                nonce,
+                keccak256(bytes(reason)),
+                keccak256(params)
+            )
+        );
+        return keccak256(abi.encodePacked("\x19\x01", _domainSeparator(address(governor)), structHash));
+    }
+
+    function test_ExtendedSignature() public {
+        bytes memory signature = _sign(voterKeys[0], _extendedDigest(FOR, "ung ho", "", 0));
+
+        _expectInvalidSignature(voters[0]); // đổi lý do
+        governor.castVoteWithReasonAndParamsBySig(id, FOR, voters[0], "phan doi", "", signature);
+        _expectInvalidSignature(voters[0]); // đổi params
+        governor.castVoteWithReasonAndParamsBySig(id, FOR, voters[0], "ung ho", hex"01", signature);
+        _expectInvalidSignature(voters[0]); // đổi lựa chọn
+        governor.castVoteWithReasonAndParamsBySig(id, AGAINST, voters[0], "ung ho", "", signature);
+        _expectInvalidSignature(voters[0]); // chữ ký của người khác
+        governor.castVoteWithReasonAndParamsBySig(
+            id, FOR, voters[0], "ung ho", "", _sign(voterKeys[1], _extendedDigest(FOR, "ung ho", "", 0))
+        );
+        _expectInvalidSignature(voters[0]); // chữ ký thường không dùng thay chữ ký mở rộng
+        governor.castVoteWithReasonAndParamsBySig(id, FOR, voters[0], "", "", _signBallot(0, id, FOR, 0));
+
+        vm.prank(relayer);
+        assertEq(governor.castVoteWithReasonAndParamsBySig(id, FOR, voters[0], "ung ho", "", signature), 200_000 ether);
+        _expectInvalidSignature(voters[0]); // dùng lại
+        governor.castVoteWithReasonAndParamsBySig(id, FOR, voters[0], "ung ho", "", signature);
+    }
+
+    // ------------------------------- dạng chữ ký và loại ví -------------------------------
+
+    /// @dev Mỗi chữ ký ECDSA có một bản "đối xứng" (s cao) cũng khớp về mặt toán học; contract chỉ nhận bản s thấp.
+    function test_RevertWhenSignatureIsMalleable() public {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(voterKeys[0], _ballotDigest(address(governor), id, FOR, voters[0], 0));
+        uint256 curveOrder = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141;
+        bytes memory highS = abi.encodePacked(r, bytes32(curveOrder - uint256(s)), v == 27 ? uint8(28) : uint8(27));
+        _expectInvalidSignature(voters[0]);
+        governor.castVoteBySig(id, FOR, voters[0], highS);
+    }
+
+    /// @dev Ví thường đã gắn code (EIP-7702) được kiểm theo ERC-1271. Code đó không hỗ trợ ERC-1271 thì chữ ký bị từ
+    ///      chối dù ký đúng khóa; người dùng vẫn tự gửi phiếu được. Web phải báo rõ trường hợp này.
+    function test_WalletWithCodeButNoErc1271MustVoteDirectly() public {
+        vm.etch(voters[0], address(token).code); // code bất kỳ không có isValidSignature
+        bytes memory signature = _signBallot(0, id, FOR, 0);
+        _expectInvalidSignature(voters[0]);
+        governor.castVoteBySig(id, FOR, voters[0], signature);
+        _vote(0, id, FOR);
+        assertTrue(governor.hasVoted(id, voters[0]));
+    }
 }
