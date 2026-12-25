@@ -19,6 +19,7 @@ export type VerificationFailureReason =
   | "TALLY_MISMATCH"
   | "QUORUM_MISMATCH"
   | "STATE_MISMATCH"
+  | "EXECUTION_MISMATCH"
   | "RPC_FAILURE"
   | "RPC_TIMEOUT"
   | "EVENT_SCOPE";
