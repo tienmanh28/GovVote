@@ -32,8 +32,10 @@ contract GovVoteGovernorHandler is Test {
 
     // ------------------------------- ghost state -------------------------------
     uint256 public proposalCount;
-    /// @notice Tổng GOV mà các proposal ĐÃ thực thi xin chi.
+    /// @notice Tổng GOV và ETH mà các proposal ĐÃ thực thi xin chi.
     uint256 public ghostPaid;
+    uint256 public ghostPaidEth;
+    mapping(uint256 id => bool) public ghostIsEth;
     mapping(uint256 id => uint256) public ghostAmount;
     mapping(uint256 id => uint256) public ghostExecutions;
     /// @notice Tổng trọng số theo lựa chọn: 0 Against, 1 For, 2 Abstain.
@@ -93,20 +95,24 @@ contract GovVoteGovernorHandler is Test {
 
     // ------------------------------- hành động -------------------------------
 
+    /// @dev 1/4 proposal chi ETH, còn lại chi GOV.
     function propose(uint256 voterSeed, uint256 amount) public observe {
         address proposer = voters[voterSeed % 4];
+        bool payEth = (voterSeed >> 8) % 4 == 0;
         if (proposalCount == MAX_PROPOSALS) return;
         if (token.getPastVotes(proposer, block.number - 1) < governor.proposalThreshold()) return;
 
-        amount = bound(amount, 1, 20_000 ether);
+        amount = bound(amount, 1, payEth ? 0.1 ether : 20_000 ether);
         address[] memory targets = new address[](1);
         uint256[] memory values = new uint256[](1);
         bytes[] memory calldatas = new bytes[](1);
-        (targets[0], calldatas[0]) = (address(token), abi.encodeCall(IERC20.transfer, (sink, amount)));
+        if (payEth) (targets[0], values[0]) = (sink, amount);
+        else (targets[0], calldatas[0]) = (address(token), abi.encodeCall(IERC20.transfer, (sink, amount)));
         vm.prank(proposer);
         uint256 id = governor.propose(targets, values, calldatas, vm.toString(proposalCount));
         assertEq(id, ++proposalCount, "id khong tuan tu");
         ghostAmount[id] = amount;
+        ghostIsEth[id] = payEth;
     }
 
     function vote(uint256 idSeed, uint256 voterSeed, uint8 support, bool bySignature) public observe {
@@ -180,7 +186,8 @@ contract GovVoteGovernorHandler is Test {
         }
         governor.execute(id);
         ghostExecutions[id]++;
-        ghostPaid += ghostAmount[id];
+        if (ghostIsEth[id]) ghostPaidEth += ghostAmount[id];
+        else ghostPaid += ghostAmount[id];
     }
 
     /// @notice Thực thi lại một proposal đã Executed hoặc Canceled: phải luôn revert.
@@ -189,6 +196,21 @@ contract GovVoteGovernorHandler is Test {
         if (id == 0) return;
         vm.expectRevert();
         governor.execute(id);
+    }
+
+    /// @notice Người ngoài hoặc guardian thử lấy tiền, tự cấp quyền hoặc đổi luật: phải luôn revert.
+    function attack(uint256 kind, bool asGuardian) public observe {
+        address attacker = asGuardian ? guardian : address(0xBAD);
+        bytes memory steal = abi.encodeCall(IERC20.transfer, (attacker, 1));
+        bytes32 proposerRole = timelock.PROPOSER_ROLE();
+        kind %= 5;
+        vm.expectRevert();
+        vm.prank(attacker);
+        if (kind == 0) governor.relay(address(token), 0, steal);
+        else if (kind == 1) timelock.schedule(address(token), 0, steal, 0, 0, 1 hours);
+        else if (kind == 2) timelock.execute(address(token), 0, steal, 0, 0);
+        else if (kind == 3) timelock.grantRole(proposerRole, attacker);
+        else governor.setProposalGuardian(attacker);
     }
 
     /// @notice Guardian hủy, chỉ 1/6 số lần gọi để không triệt tiêu các kết quả khác.
@@ -230,7 +252,7 @@ contract GovVoteGovernorInvariantTest is StdInvariant, V2TestBase {
         _deployV2(5, 20);
         handler = new GovVoteGovernorHandler(token, governor, guardian, recipient, voters, voterKeys);
 
-        bytes4[] memory selectors = new bytes4[](10);
+        bytes4[] memory selectors = new bytes4[](11);
         selectors[0] = handler.propose.selector;
         selectors[1] = handler.vote.selector;
         selectors[2] = handler.voteAll.selector;
@@ -241,6 +263,7 @@ contract GovVoteGovernorInvariantTest is StdInvariant, V2TestBase {
         selectors[7] = handler.executeAgain.selector;
         selectors[8] = handler.cancel.selector;
         selectors[9] = handler.advance.selector;
+        selectors[10] = handler.attack.selector;
         targetSelector(FuzzSelector({addr: address(handler), selectors: selectors}));
         targetContract(address(handler));
     }
@@ -251,6 +274,8 @@ contract GovVoteGovernorInvariantTest is StdInvariant, V2TestBase {
     function invariant_J1_TreasuryOnlyPaysExecutedProposals() public view {
         assertEq(token.balanceOf(address(timelock)), TREASURY_GOV - handler.ghostPaid(), "J1: quy lech");
         assertEq(token.balanceOf(recipient), handler.ghostPaid(), "J1: nguoi nhan lech");
+        assertEq(address(timelock).balance, 1 ether - handler.ghostPaidEth(), "J1: quy ETH lech");
+        assertEq(recipient.balance, handler.ghostPaidEth(), "J1: nguoi nhan ETH lech");
     }
 
     /// J2: mỗi proposal thực thi tối đa một lần, và Executed khi và chỉ khi handler đã thực thi thành công.

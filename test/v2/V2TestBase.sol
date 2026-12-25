@@ -2,16 +2,18 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
+import {IGovernor} from "@openzeppelin/contracts/governance/IGovernor.sol";
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 import {IVotes} from "@openzeppelin/contracts/governance/utils/IVotes.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {V2Deployer} from "../../script/v2/V2Deployer.sol";
 import {GovToken} from "../../src/GovToken.sol";
 import {GovVoteGovernor} from "../../src/v2/GovVoteGovernor.sol";
 
 /// @title V2TestBase
 /// @notice Dựng đúng trạng thái dự kiến trên Sepolia: Alice 200k, Bob 250k, Charlie 200k, David 150k, quỹ 200k GOV.
-///         Thứ tự cấp quyền ở đây cũng là thứ tự script deploy phải theo.
-abstract contract V2TestBase is Test {
+///         Hằng số ở đây viết tay theo đặc tả, KHÔNG lấy từ V2Config, để test bắt được khi V2Config bị sửa nhầm.
+abstract contract V2TestBase is Test, V2Deployer {
     uint48 internal constant VOTING_DELAY = 15;
     uint32 internal constant VOTING_PERIOD = 7_200;
     uint256 internal constant THRESHOLD = 1_000 ether;
@@ -40,18 +42,9 @@ abstract contract V2TestBase is Test {
         vm.warp(1_800_000_000);
         token = new GovToken(address(this));
 
-        // Không cấp vai trò nào lúc tạo. Executor chỉ là governor: ai cũng gọi được governor.execute, nhưng không ai
-        // gọi thẳng timelock được, nên mỗi lần quỹ chi luôn có event ProposalExecuted để web và indexer đọc.
-        address[] memory none = new address[](0);
+        // Dùng đúng đoạn code mà script deploy dùng, nên mọi test ở đây cũng kiểm luôn trình tự cấp quyền thật.
         vm.startPrank(deployer);
-        timelock = new TimelockController(TIMELOCK_DELAY, none, none, deployer);
-        governor = new GovVoteGovernor(
-            IVotes(address(token)), timelock, votingDelay, votingPeriod, THRESHOLD, QUORUM_PERCENT, guardian
-        );
-        timelock.grantRole(timelock.PROPOSER_ROLE(), address(governor));
-        timelock.grantRole(timelock.CANCELLER_ROLE(), address(governor));
-        timelock.grantRole(timelock.EXECUTOR_ROLE(), address(governor));
-        timelock.renounceRole(timelock.DEFAULT_ADMIN_ROLE(), deployer);
+        (timelock, governor) = _deployV2Contracts(IVotes(address(token)), guardian, deployer, votingDelay, votingPeriod);
         vm.stopPrank();
 
         string[4] memory names = ["alice", "bob", "charlie", "david"];
@@ -104,6 +97,17 @@ abstract contract V2TestBase is Test {
         vm.roll(governor.proposalDeadline(id) + 1);
     }
 
+    /// @dev Lỗi "sai trạng thái" của Governor. `allowed` là bitmap các trạng thái được phép.
+    function _expectUnexpectedState(uint256 id, IGovernor.ProposalState current, bytes32 allowed) internal {
+        vm.expectRevert(
+            abi.encodeWithSelector(IGovernor.GovernorUnexpectedProposalState.selector, id, current, allowed)
+        );
+    }
+
+    function _bit(IGovernor.ProposalState s) internal pure returns (bytes32) {
+        return bytes32(1 << uint8(s));
+    }
+
     function _vote(uint256 voterIndex, uint256 id, uint8 support) internal {
         vm.prank(voters[voterIndex]);
         governor.castVote(id, support);
@@ -118,6 +122,13 @@ abstract contract V2TestBase is Test {
         governor.queue(id);
     }
 
+    /// @dev Mã của lệnh tương ứng trong Timelock, tính lại độc lập từ hành động đã lưu.
+    function _timelockId(uint256 id) internal view returns (bytes32) {
+        (address[] memory t, uint256[] memory v, bytes[] memory c, bytes32 descriptionHash) =
+            governor.proposalDetails(id);
+        return timelock.hashOperationBatch(t, v, c, 0, bytes20(address(governor)) ^ descriptionHash);
+    }
+
     // ------------------------------- chữ ký EIP-712 -------------------------------
 
     /// @dev Tự dựng digest theo chuẩn, không gọi hàm nội bộ của contract, để test bắt được sai lệch schema.
@@ -126,15 +137,6 @@ abstract contract V2TestBase is Test {
         view
         returns (bytes32)
     {
-        bytes32 domainSeparator = keccak256(
-            abi.encode(
-                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-                keccak256("GovVote"),
-                keccak256("1"),
-                block.chainid,
-                verifyingContract
-            )
-        );
         bytes32 structHash = keccak256(
             abi.encode(
                 keccak256("Ballot(uint256 proposalId,uint8 support,address voter,uint256 nonce)"),
@@ -144,7 +146,19 @@ abstract contract V2TestBase is Test {
                 nonce
             )
         );
-        return keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
+        return keccak256(abi.encodePacked("\x19\x01", _domainSeparator(verifyingContract), structHash));
+    }
+
+    function _domainSeparator(address verifyingContract) internal view returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256("GovVote"),
+                keccak256("1"),
+                block.chainid,
+                verifyingContract
+            )
+        );
     }
 
     function _sign(uint256 key, bytes32 digest) internal pure returns (bytes memory) {

@@ -194,14 +194,15 @@ Sepolia requires `TOKEN_RECIPIENT` to equal the actual broadcaster, which receiv
 | Layer | What it covers | Result |
 |---|---|---|
 | Foundry, v1 contracts | unit, fuzz (1,000 runs) and invariant tests (256 runs, depth 50) for GovToken and GovVote, plus the deploy script guards | 54 passed |
-| Foundry, v2 Governor | unit 34, EIP-712 signatures 9, fuzz 3 and invariants 3 (256 runs, depth 100): full lifecycle, quorum, guardian, treasury permissions, reentrancy | 49 passed |
-| **`forge test` total** | 9 suites | **103 passed** |
+| Foundry, v2 Governor | unit 36, permissions and known limits 9, EIP-712 signatures 12, deploy script 11, fuzz 3 and invariants 3 (256 runs, depth 100) | 74 passed |
+| **`forge test` total** | 11 suites | **128 passed** |
+| Deploy rehearsal | [rehearse-v2.sh](scripts/ci/rehearse-v2.sh) runs the v2 runbook on Anvil: deploy, permission check, treasury payment, guardian cancel | runs in CI |
 | Mutation (CLI) | Removing the log de-duplication step in `aggregateVotes` is caught by the CLI tests | detected |
 | Vitest (frontend) | error mapping, byte counter, tx state machine, verification core, RPC/session logic | **233 passed** (16 files) |
 | Node test runner (CLI) | `scripts/verify` cases: duplicates, missing logs, block windows, chain too short | **38 passed** |
 | Playwright (browser) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
-Known coverage limit of the v1 suite: it does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). The v2 suite fixes this: CI runs [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) and fails if fewer than 85% of runs reach Succeeded (measured: about 99%) or 70% reach Executed (measured: about 94%).
+Known coverage limit of the v1 suite: it does not reach every outcome often. Over 40 seeds, only 25% of runs reached at least one Succeeded proposal and 32.5% at least one Defeated proposal with votes. Those outcome branches are covered by deterministic unit tests instead. Details: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). The v2 suite fixes this: CI runs [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) and fails if fewer than 85% of runs reach Succeeded (measured: about 98%) or 70% reach Executed (measured: about 93%).
 
 ## Security and known limitations
 
@@ -245,7 +246,7 @@ Documents (mostly in Vietnamese):
 - Abstain votes, a 30% quorum, and a guardian that can only cancel
 - Vote-history indexer with a REST API, English UI, mobile wallets, backup RPC endpoints
 
-An independent security audit is not planned for 2.0.0.
+The contract had an [independent AI review](docs/v2/review.md) (Vietnamese): no Critical, High or Medium findings. That is not an audit, and no audit is planned for 2.0.0.
 
 How version numbers go up is described in the [changelog](CHANGELOG.md).
 

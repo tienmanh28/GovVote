@@ -63,6 +63,25 @@ contract GovVoteGovernorTest is V2TestBase {
 
     // =============================== vòng đời ===============================
 
+    /// @dev Mốc block viết bằng SỐ của đặc tả, không hỏi contract: contract tính sai thời gian thì test phải đỏ.
+    function test_TimelineUsesDesignNumbers() public {
+        uint256 created = block.number;
+        uint256 id = _proposeGrant(1 ether, "moc thoi gian");
+        assertEq(governor.proposalSnapshot(id), created + 15);
+        assertEq(governor.proposalDeadline(id), created + 15 + 7_200);
+
+        vm.roll(created + 15); // block snapshot: chưa nhận phiếu
+        _expectUnexpectedState(id, IGovernor.ProposalState.Pending, _bit(IGovernor.ProposalState.Active));
+        _vote(0, id, FOR);
+        vm.roll(created + 16); // block đầu tiên nhận phiếu
+        _vote(0, id, FOR);
+        vm.roll(created + 7_215); // block cuối cùng nhận phiếu
+        _vote(1, id, FOR);
+        vm.roll(created + 7_216);
+        _expectUnexpectedState(id, IGovernor.ProposalState.Succeeded, _bit(IGovernor.ProposalState.Active));
+        _vote(2, id, FOR);
+    }
+
     function test_FullLifecycleMovesTreasury() public {
         uint256 id = _proposeGrant(5_000 ether, "Tai tro workshop");
         assertEq(id, 1, "id phai bat dau tu 1");
@@ -137,6 +156,29 @@ contract GovVoteGovernorTest is V2TestBase {
         vm.expectRevert(abi.encodeWithSelector(IGovernor.GovernorInvalidProposalLength.selector, 0, 0, 0));
         vm.prank(voters[0]);
         governor.propose(new address[](0), new uint256[](0), new bytes[](0), "chi hoi y kien");
+    }
+
+    /// @dev Biên ngưỡng: đúng 1.000 GOV thì tạo được, thiếu 1 đơn vị nhỏ nhất thì không.
+    function test_ThresholdBoundary() public {
+        vm.prank(voters[0]);
+        assertTrue(token.transfer(recipient, THRESHOLD - 1));
+        vm.prank(recipient);
+        token.delegate(recipient);
+        vm.roll(block.number + 1);
+        (address[] memory t, uint256[] memory v, bytes[] memory c) = _action(recipient, 1, "");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IGovernor.GovernorInsufficientProposerVotes.selector, recipient, THRESHOLD - 1, THRESHOLD
+            )
+        );
+        vm.prank(recipient);
+        governor.propose(t, v, c, "thieu 1 don vi");
+
+        vm.prank(voters[0]);
+        assertTrue(token.transfer(recipient, 1));
+        vm.roll(block.number + 1);
+        vm.prank(recipient);
+        assertEq(governor.propose(t, v, c, "du nguong"), 1);
     }
 
     function test_RevertWhenBelowThreshold() public {
@@ -302,9 +344,16 @@ contract GovVoteGovernorTest is V2TestBase {
         uint256 queued = _proposeGrant(1 ether, "queued");
         _passAndQueue(queued);
         uint256 eta = governor.proposalEta(queued);
+        bytes32 operation = _timelockId(queued);
+        assertTrue(timelock.isOperationPending(operation));
         _guardianCancels(queued);
+        assertFalse(timelock.isOperation(operation), "lenh trong Timelock phai bi xoa");
         vm.warp(eta + 1);
-        vm.expectRevert();
+        _expectUnexpectedState(
+            queued,
+            IGovernor.ProposalState.Canceled,
+            _bit(IGovernor.ProposalState.Succeeded) | _bit(IGovernor.ProposalState.Queued)
+        );
         governor.execute(queued);
         assertEq(token.balanceOf(recipient), 0, "quy khong duoc chi sau khi huy");
     }
@@ -320,7 +369,10 @@ contract GovVoteGovernorTest is V2TestBase {
         _passAndQueue(id);
         vm.warp(governor.proposalEta(id));
         governor.execute(id);
-        vm.expectRevert();
+        // Cho phép mọi trạng thái trừ Canceled, Expired, Executed.
+        bytes32 cancelable = bytes32(uint256(type(uint8).max)) ^ _bit(IGovernor.ProposalState.Canceled)
+            ^ _bit(IGovernor.ProposalState.Expired) ^ _bit(IGovernor.ProposalState.Executed);
+        _expectUnexpectedState(id, IGovernor.ProposalState.Executed, cancelable);
         vm.prank(guardian);
         governor.cancel(id);
     }
@@ -388,7 +440,7 @@ contract GovVoteGovernorTest is V2TestBase {
         (address[] memory t, uint256[] memory v, bytes[] memory c, bytes32 descriptionHash) =
             governor.proposalDetails(id);
         bytes32 salt = bytes20(address(governor)) ^ descriptionHash;
-        assertTrue(timelock.isOperationReady(timelock.hashOperationBatch(t, v, c, 0, salt)), "salt sai");
+        assertTrue(timelock.isOperationReady(_timelockId(id)), "salt sai");
 
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -446,20 +498,21 @@ contract GovVoteGovernorTest is V2TestBase {
 
     function test_RevertWhenExecutingTooEarly() public {
         uint256 id = _proposeGrant(1 ether, "chay som");
-        vm.expectRevert();
-        governor.queue(id); // Pending
+        _expectUnexpectedState(id, IGovernor.ProposalState.Pending, _bit(IGovernor.ProposalState.Succeeded));
+        governor.queue(id);
         _rollToActive(id);
         _vote(0, id, FOR);
         _vote(1, id, FOR);
-        vm.expectRevert();
-        governor.queue(id); // Active
+        _expectUnexpectedState(id, IGovernor.ProposalState.Active, _bit(IGovernor.ProposalState.Succeeded));
+        governor.queue(id);
         _rollPastDeadline(id);
-        vm.expectRevert();
-        governor.execute(id); // Succeeded nhưng chưa xếp lịch
+        bytes32 operation = _timelockId(id);
+        vm.expectRevert(_operationNotReady(operation)); // Succeeded nhưng chưa xếp lịch
+        governor.execute(id);
         governor.queue(id);
         vm.warp(governor.proposalEta(id) - 1);
-        vm.expectRevert();
-        governor.execute(id); // còn 1 giây
+        vm.expectRevert(_operationNotReady(operation)); // còn 1 giây
+        governor.execute(id);
         assertEq(token.balanceOf(recipient), 0);
     }
 
@@ -468,8 +521,7 @@ contract GovVoteGovernorTest is V2TestBase {
         _rollToActive(id);
         _vote(1, id, AGAINST);
         _rollPastDeadline(id);
-        _assertState(id, IGovernor.ProposalState.Defeated);
-        vm.expectRevert();
+        _expectUnexpectedState(id, IGovernor.ProposalState.Defeated, _bit(IGovernor.ProposalState.Succeeded));
         governor.queue(id);
     }
 
@@ -478,7 +530,11 @@ contract GovVoteGovernorTest is V2TestBase {
         _passAndQueue(id);
         vm.warp(governor.proposalEta(id));
         governor.execute(id);
-        vm.expectRevert();
+        _expectUnexpectedState(
+            id,
+            IGovernor.ProposalState.Executed,
+            _bit(IGovernor.ProposalState.Succeeded) | _bit(IGovernor.ProposalState.Queued)
+        );
         governor.execute(id);
         assertEq(token.balanceOf(recipient), 1 ether);
     }
@@ -527,5 +583,13 @@ contract GovVoteGovernorTest is V2TestBase {
         governor.execute(id);
         assertEq(token.balanceOf(recipient), 0);
         assertEq(recipient.balance, 0);
+    }
+
+    function _operationNotReady(bytes32 operation) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(
+            TimelockController.TimelockUnexpectedOperationState.selector,
+            operation,
+            bytes32(1 << uint8(TimelockController.OperationState.Ready))
+        );
     }
 }

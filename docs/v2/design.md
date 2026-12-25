@@ -1,6 +1,6 @@
 # GovVote v2.0.0: đặc tả
 
-Trạng thái: **Owner duyệt ngày 25/12/2026.** Contract và test đã có trong repo; script deploy, web, CLI, indexer chưa làm. Chưa deploy, chưa audit.
+Trạng thái: **Owner duyệt ngày 25/12/2026.** Contract, test và script deploy đã có trong repo; web, CLI, indexer chưa làm. Đã có [review độc lập](review.md) bằng AI, chưa deploy, chưa audit.
 
 v2 cho kết quả bỏ phiếu có hiệu lực thật: proposal thắng thì sau 1 giờ chờ, ví bất kỳ bấm thực thi là quỹ chuyển tiền. Contract chỉ dùng OpenZeppelin 5.6.1 đang khóa trong `lib/`.
 
@@ -44,7 +44,7 @@ flowchart LR
 | `GovernorProposalGuardian` | Quyền hủy của guardian |
 | `GovernorStorage`, `GovernorSequentialProposalId` | Lưu hành động on-chain, đánh số 1, 2, 3 |
 
-Constructor từ chối (`InvalidConfiguration`): ngưỡng 0, quorum 0%, guardian là `address(0)`, khóa chờ 0.
+Constructor từ chối (`InvalidConfiguration`): ngưỡng 0, quorum 0%, guardian là `address(0)`, khóa chờ 0. Nó **không** chặn giá trị quá lớn; việc đó do script deploy (tham số cố định) và CheckV2 đảm nhận, xem [runbook](sepolia-runbook.md).
 
 ## 3. Vòng đời proposal
 
@@ -70,7 +70,7 @@ stateDiagram-v2
 
 | Tham số | Giá trị |
 |---|---|
-| Chờ trước khi bỏ phiếu | 15 block, khoảng 3 phút |
+| Chờ trước khi bỏ phiếu | 15 block, khoảng 3 phút. Snapshot ở block +15, phiếu đầu tiên nhận ở block +16 |
 | Thời gian bỏ phiếu | 7.200 block, khoảng 24 giờ |
 | Ngưỡng tạo proposal | 1.000 GOV |
 | Quorum | 30% của 1.000.000 GOV, là 300.000 GOV |
@@ -91,16 +91,18 @@ Web phải nói rõ ba giới hạn: người giữ chữ ký có thể không n
 - **Web:** giữ bảng màu tím. Tạo proposal theo mẫu, hiện hành động bằng lời, nút theo trạng thái, đếm ngược khóa chờ, trang Quỹ. Proposal của v1 vẫn xem và xác minh được, gắn nhãn v1.
 - **Hai ngôn ngữ:** nút VI | EN, `?lang=en` trên link. Bản Việt giữ thuật ngữ quan trọng kèm giải thích. Hai file chữ TypeScript, thiếu câu nào thì build lỗi; không thêm thư viện dịch.
 - **Ví điện thoại:** link mở app MetaMask giữ đúng trang và ngôn ngữ, nhận nhiều ví qua EIP-6963. Không thêm WalletConnect.
+- **Phát hành:** `main` gom dần, web thật đọc nhánh `production` và chỉ đổi khi cả 2.0.0 xong; xem `AGENTS.md`.
 - **RPC dự phòng:** dùng `VITE_RPC_FALLBACK_URLS` có sẵn, tối đa hai URL đã đo.
-- **Verify và CLI:** đếm lại ba loại phiếu từ event, kiểm giao dịch thực thi khớp hành động đã bỏ phiếu.
-- **Indexer:** Cloudflare Workers và D1, gói miễn phí. Chỉ lưu block đủ 64 xác nhận, mỗi event một lần. Verify luôn đọc thẳng chain; indexer hỏng thì web quay về RPC.
+- **An toàn khi tạo và xem proposal:** web luôn tự thêm đuôi `#proposer=0x…`; chỉ cho ký phiếu khi proposal đã Active; cảnh báo mạnh khi proposal gọi `relay`, `grantRole`, `revokeRole`, `updateTimelock`, `updateDelay` hoặc đổi tham số.
+- **Verify và CLI:** đếm lại ba loại phiếu từ **cả hai** event `VoteCast` và `VoteCastWithParams`, kiểm giao dịch thực thi khớp hành động đã bỏ phiếu.
+- **Indexer:** Cloudflare Workers và D1, gói miễn phí. Chỉ lưu block đủ 64 xác nhận, mỗi event một lần. Nghe cả event của Timelock để thấy lệnh chi ngoài luồng Governor. Verify luôn đọc thẳng chain; indexer hỏng thì web quay về RPC.
 
 ## 7. Thứ tự làm
 
-1. Tài liệu và README. **PR này.**
-2. Contract và test. **PR này.**
-3. Review độc lập phần contract bằng phiên AI mới, chỉ đọc. Đây không phải audit.
-4. Script deploy và script kiểm quyền chỉ đọc, chạy thử trên Anvil.
+1. Tài liệu và README. Xong, PR #20.
+2. Contract và test. Xong, PR #20.
+3. Review độc lập phần contract bằng phiên AI mới, chỉ đọc. Xong, [review.md](review.md). Đây không phải audit.
+4. Script deploy và script kiểm quyền chỉ đọc, chạy thử trên Anvil; bổ sung test theo review. Xong, xem [runbook](sepolia-runbook.md).
 5. Web, Verify và CLI cho v2.
 6. Hai ngôn ngữ, ví điện thoại, RPC dự phòng.
 7. Indexer và API.
@@ -111,3 +113,4 @@ Web phải nói rõ ba giới hạn: người giữ chữ ký có thể không n
 
 - Relayer nộp hộ phiếu, cho người bỏ phiếu không cần gas (2.1.0).
 - Guardian là ví nhiều chữ ký.
+- `GovernorPreventLateQuorum`: tự gia hạn khi quorum đạt sát giờ đóng.

@@ -11,7 +11,7 @@
 
 - `src/`: `GovToken.sol`, `GovVote.sol` (v1, đóng băng); `v2/GovVoteGovernor.sol` (v2).
 - `test/`: `GovToken.t.sol`, `GovVote.t.sol`, `GovVoteFuzz.t.sol`, `GovVoteInvariant.t.sol`, `mocks/MockVotes.sol`; `v2/` cho Governor (dùng chung `V2TestBase.sol`).
-- `script/`: `Deploy.s.sol`, `SeedDemo.s.sol` (forge script).
+- `script/`: `Deploy.s.sol`, `SeedDemo.s.sol` (v1, forge script); `v2/DeployV2.s.sol`, `v2/CheckV2.s.sol` (chỉ đọc), tham số cố định ở `v2/V2Config.sol`.
 - `scripts/verify/`: script TypeScript đối chiếu event `VoteCast` với storage.
 - `frontend/`: Vite + React + TypeScript + Tailwind; unit test ở `tests/`, E2E ở `e2e/`.
 - `docs/`: đặc tả PDF, báo cáo từng phase, `threat-model.md`, `adr.md`, `PROJECT_STATE.md`, `PROGRESS.md`, `phase3-screenshots/`.
@@ -23,6 +23,7 @@ Contract (ở gốc repo):
 
 - `forge build`, `forge build --sizes`, `forge test -vv`, `forge fmt --check`
 - `./scripts/ci/invariant-coverage.sh`: tỷ lệ lượt invariant v2 chạm Succeeded, Defeated, Executed; dưới ngưỡng thì CI đỏ.
+- `./scripts/ci/rehearse-v2.sh`: diễn tập deploy, kiểm quyền, chi quỹ và guardian hủy trên Anvil riêng (cổng 8555). Bật Anvil để đào nhiều block thì luôn thêm `--max-persisted-states 0`, nếu không nó ghi hàng GB xuống đĩa.
 - `forge snapshot --check --fuzz-seed 0x1 --threads 1` (so với `.gas-snapshot`; phải cùng seed, số luồng, Foundry 1.7.1 và solc 0.8.28 như CI), `forge coverage --report summary`
 - Fuzz chạy song song nên gas phụ thuộc cả seed lẫn số luồng. Chỉ ghim seed và luồng cho bước snapshot; `forge test` vẫn fuzz ngẫu nhiên. Tạo lại baseline bằng `forge snapshot --fuzz-seed 0x1 --threads 1`.
 
@@ -30,7 +31,7 @@ Chain local:
 
 - Deploy bắt buộc `EXPECTED_CHAIN_ID` khớp chain thật; allowlist 31337/11155111 đồng bộ `shared/chains.ts`. Sepolia chỉ mint toàn bộ GOV cho broadcaster thực; SeedDemo chỉ local. Không tự chạy testnet.
 - Lệnh local: `EXPECTED_CHAIN_ID=31337 TOKEN_RECIPIENT=<địa chỉ Anvil> forge script script/Deploy.s.sol:Deploy --rpc-url http://127.0.0.1:8545 --broadcast --unlocked --sender <địa chỉ Anvil>`; seed thêm `EXPECTED_CHAIN_ID=31337` với các biến demo như README.
-- Runbook testnet: `docs/sepolia-runbook.md`; dry-run không broadcast, kiểm chain/deployer/số dư, chỉ Owner xác nhận mới ký bằng `--account govvote-deployer`.
+- Runbook testnet: `docs/sepolia-runbook.md` (v1), `docs/v2/sepolia-runbook.md` (v2, không nạp quỹ trước khi CheckV2 đạt); dry-run không broadcast, kiểm chain/deployer/số dư, chỉ Owner xác nhận mới ký bằng `--account govvote-deployer`.
 - `anvil` (mặc định: 127.0.0.1:8545, chainId 31337). Chain mất khi tắt Anvil.
 - Deploy, seed, lifecycle: theo đúng lệnh ở `docs/phase1-demo-report.md` mục 5 và 6b, ký bằng `--unlocked --sender/--from`. Dựng chain đầy đủ cho E2E: `scripts/ci/prepare-chain.sh`.
 
@@ -84,6 +85,7 @@ Bổ sung (Mạnh đã yêu cầu trong các phase trước):
 - Constructor GovVote còn kiểm `votingDelayBlocks + votingPeriodBlocks <= uint48.max` (quyết định trong quá trình review Phase 1, xem `docs/adr.md` ADR 2).
 - Không sửa file ngoài phạm vi Mạnh giao cho từng bước.
 - Phiên bản: SemVer cho cả repo, luật ở đầu `CHANGELOG.md`, giống LiqSentry. Thay đổi mới ghi vào `Unreleased`. Khi Mạnh bảo ra bản mới: chuyển mục đó xuống dưới số mới, đổi `version` ở hai `package.json` (`frontend`, `scripts/verify`) và lock, thêm `docs/releases/vX.Y.Z.md`. Chỉ Mạnh tạo tag và GitHub Release; không sửa bản đã phát hành.
+- Nhánh (Mạnh quyết 25/12/2026): mỗi việc một PR từ `main` mới nhất, CI xanh thì Mạnh merge luôn vào `main`. Web thật đọc nhánh `production`, chỉ đổi một lần khi cả phiên bản đã xong, đã nghiệm thu trên bản xem trước và đã có tag. AI không đẩy `production`.
 - Commit chỉ khi Mạnh yêu cầu rõ (kể cả qua prompt giao việc): stage đúng từng file (không `git add -A` hay `git add .`), ghi message vào file rồi `git commit -F`, không `--amend`, không `--no-verify`. Push chỉ khi Mạnh yêu cầu rõ, push thường, không `--force`. Message kết thúc bằng trailer đồng tác giả chuẩn của công cụ đang chạy (Claude Code hoặc Codex); không tự đặt tên model hay email khác.
 - Chỉ merge PR khi Mạnh ủy quyền rõ cho đúng PR đó; không đổi ruleset hay cài đặt repo; không xóa nhánh của người khác.
 - Mọi lệnh `forge script` cho Deploy/SeedDemo phải kèm `EXPECTED_CHAIN_ID` đúng với mạng định chạy.

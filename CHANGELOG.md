@@ -17,7 +17,9 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 ### Thêm
 
 - `GovVoteGovernor` (`src/v2/`): Governor ghép từ OpenZeppelin 5.6.1. Proposal thắng đi qua `TimelockController` rồi chi tiền từ quỹ; bỏ phiếu bằng chữ ký EIP-712; Abstain; quorum 30%; guardian chỉ có quyền hủy. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
-- 49 test cho v2, và CI kiểm invariant phải thật sự chạm tới Succeeded, Defeated, Executed ([scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh)).
+- 74 test cho v2, và CI kiểm invariant phải thật sự chạm tới Succeeded, Defeated, Executed ([scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh)).
+- Script deploy v2 với tham số cố định, và `CheckV2` chỉ đọc: kiểm vai trò, tham số, bytecode trên chain trước khi nạp quỹ. CI diễn tập cả quy trình trên Anvil. Hướng dẫn: [docs/v2/sepolia-runbook.md](docs/v2/sepolia-runbook.md).
+- Kết quả review độc lập bằng AI và cách xử lý từng điểm: [docs/v2/review.md](docs/v2/review.md).
 
 ### Sửa
 
