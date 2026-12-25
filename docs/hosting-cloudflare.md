@@ -29,7 +29,7 @@ VITE_RPC_FALLBACK_URLS=https://sepolia.gateway.tenderly.co,https://sepolia.drpc.
 | `sepolia.drpc.org` | đạt | tối đa 100 block | được | dự phòng thứ hai |
 | `eth-sepolia.api.onfinality.io/public` | chainId đạt, preflight bị 429 | có lúc đạt, có lúc 429 | có lúc 429 | không dùng: giới hạn tốc độ |
 
-**Giới hạn khi đang chạy bằng RPC dự phòng:** danh sách, chi tiết proposal và số phiếu vẫn đọc được. Những việc cần log theo khoảng 10.000 block thì không: trang Verify báo `RPC_ERROR` (không bao giờ báo `VERIFIED`), và trang v2 không tải được mô tả proposal.
+**Khi đang chạy bằng RPC dự phòng:** Verify, mô tả proposal v2 và CLI tự chia `eth_getLogs` thành khúc nhỏ theo giới hạn của RPC ([logRange.ts](../shared/verification/logRange.ts)). Thiếu một khúc thì không bao giờ ra `VERIFIED`. Còn một giới hạn: mỗi lượt Verify có tối đa 200 request, nên trên RPC giới hạn 100 block chỉ quét được khoảng 18.000 block; lịch sử dài hơn thì báo `INCOMPLETE` (hết ngân sách). Mới kiểm bằng RPC giả giới hạn 1.400 và 100 block, chưa chạy lại trên RPC công khai thật.
 
 Đã kiểm trong Chromium với bản build cấu hình Sepolia v1: chặn publicnode (rồi chặn thêm tenderly) thì web vẫn hiện 2 proposal và không có vi phạm CSP. Chưa kiểm trên `govvote.pages.dev`.
 

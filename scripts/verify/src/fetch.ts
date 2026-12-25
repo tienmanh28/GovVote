@@ -2,6 +2,7 @@
 import type { Address, PublicClient } from "viem";
 import { voteCastEvent } from "./abi.ts";
 import type { VoteLog } from "./verify.ts";
+import { rangeRejected, rangeSizer, readRanges } from "../../../shared/verification/logRange.ts";
 
 /** Số block tối đa trong một lần getLogs. Nhiều RPC giới hạn khoảng block hoặc số log mỗi lần gọi. */
 export const LOG_WINDOW = 10_000n;
@@ -43,7 +44,8 @@ export function blockWindows(
 }
 
 /**
- * Lấy mọi event VoteCast của `gov` trong [fromBlock, toBlock], theo từng cửa sổ LOG_WINDOW block.
+ * Lấy mọi event VoteCast của `gov` trong [fromBlock, toBlock], theo từng cửa sổ LOG_WINDOW block;
+ * RPC giới hạn hẹp hơn thì cửa sổ được chia nhỏ tiếp.
  *
  * - `strict: true`: viem chỉ trả log giải mã được đầy đủ args theo ABI; log không khớp ABI bị loại.
  * - Log thiếu transactionHash / logIndex / blockNumber (chỉ xảy ra với log pending, chưa vào block)
@@ -59,26 +61,33 @@ export async function fetchVoteLogs(
 ): Promise<VoteLog[]> {
   const logs: VoteLog[] = [];
 
-  for (const [start, end] of blockWindows(fromBlock, toBlock)) {
-    const raw = await client.getLogs({
+  // Một sizer cho cả lượt đọc: gặp giới hạn của RPC một lần là các cửa sổ sau dùng luôn khúc nhỏ.
+  const sizer = rangeSizer(LOG_WINDOW);
+  const read = (start: bigint, end: bigint) =>
+    client.getLogs({
       address: gov,
       event: voteCastEvent,
       fromBlock: start,
       toBlock: end,
       strict: true,
     });
-    for (const l of raw) {
-      if (l.transactionHash === null || l.logIndex === null || l.blockNumber === null) {
-        throw new Error(`Log VoteCast thiếu vị trí (pending?) trong cửa sổ [${start}, ${end}]`);
+  for (const [first, last] of blockWindows(fromBlock, toBlock)) {
+    for await (const chunk of readRanges(first, last, sizer, read, rangeRejected)) {
+      for (const l of chunk.value) {
+        if (l.transactionHash === null || l.logIndex === null || l.blockNumber === null) {
+          throw new Error(
+            `Log VoteCast thiếu vị trí (pending?) trong cửa sổ [${chunk.from}, ${chunk.to}]`,
+          );
+        }
+        logs.push({
+          transactionHash: l.transactionHash,
+          logIndex: l.logIndex,
+          blockNumber: l.blockNumber,
+          id: l.args.id,
+          support: l.args.support,
+          weight: l.args.weight,
+        });
       }
-      logs.push({
-        transactionHash: l.transactionHash,
-        logIndex: l.logIndex,
-        blockNumber: l.blockNumber,
-        id: l.args.id,
-        support: l.args.support,
-        weight: l.args.weight,
-      });
     }
   }
 

@@ -16,6 +16,7 @@ import { timelockAbi } from "../../abi/timelock.ts";
 import { useAppConfig, useV2Config } from "../../appContext.ts";
 import type { Action } from "./actions.ts";
 import { parseDescription } from "./description.ts";
+import { rangeRejected, rangeSizer, readRanges } from "../../../../shared/verification/logRange.ts";
 
 export type ProposalV2 = {
   id: bigint;
@@ -118,8 +119,10 @@ const CREATED = parseAbiItem(
   "event ProposalCreated(uint256 proposalId, address proposer, address[] targets, uint256[] values, string[] signatures, bytes[] calldatas, uint256 voteStart, uint256 voteEnd, string description)",
 );
 const RANGE = 10_000n;
-/** Tối đa 5 khoảng 10.000 block: đủ cho mọi votingDelay hợp lý, không để một proposal lạ làm nghẽn RPC. */
-const MAX_RANGES = 5;
+/** Quét lùi tối đa chừng này block: đủ cho mọi votingDelay hợp lý. */
+const LOOKBACK = 50_000n;
+/** Trần số lần gọi, để RPC giới hạn khoảng rất hẹp không biến một mô tả thành hàng trăm request. */
+const MAX_CALLS = 120;
 
 /**
  * Mô tả không nằm trong storage, chỉ có trong event ProposalCreated. Event này nằm ngay trước snapshot nên quét lùi
@@ -131,18 +134,25 @@ export async function findDescription(
   p: Pick<ProposalV2, "id" | "snapshot" | "descriptionHash">,
   latest: bigint,
 ): Promise<string> {
-  let toBlock = p.snapshot < latest ? p.snapshot : latest;
-  for (let i = 0; i < MAX_RANGES; i++) {
-    const fromBlock = toBlock >= RANGE ? toBlock - RANGE + 1n : 0n;
-    const logs = await client.getLogs({ address: governor, event: CREATED, fromBlock, toBlock });
-    const text = logs.find((l) => l.args.proposalId === p.id)?.args.description;
+  const toBlock = p.snapshot < latest ? p.snapshot : latest;
+  const chunks = readRanges(
+    toBlock >= LOOKBACK ? toBlock - LOOKBACK + 1n : 0n,
+    toBlock,
+    rangeSizer(RANGE),
+    (fromBlock, to) =>
+      client.getLogs({ address: governor, event: CREATED, fromBlock, toBlock: to }),
+    rangeRejected,
+    true,
+  );
+  let calls = 0;
+  for await (const { value } of chunks) {
+    const text = value.find((l) => l.args.proposalId === p.id)?.args.description;
     if (text !== undefined) {
       if (keccak256(stringToBytes(text)) !== p.descriptionHash)
         throw new Error(vi.detailV2.descriptionMismatch);
       return text;
     }
-    if (fromBlock === 0n) break;
-    toBlock = fromBlock - 1n;
+    if (++calls >= MAX_CALLS) break;
   }
   throw new Error(vi.detailV2.descriptionMissing);
 }

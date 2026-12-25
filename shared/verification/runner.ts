@@ -87,14 +87,10 @@ export async function runVerification(
       (raw) => codec.decode(target, name, raw),
       at,
     );
-  const logs = (event: "ProposalCreated" | "VoteCast", from: bigint, to: bigint) =>
-    session.logs(
-      input.govVote,
-      [codec.topic(event), `0x${input.proposalId.toString(16).padStart(64, "0")}`],
-      from,
-      to,
-      (log) => codec.event(event, log),
-    );
+  const filter = (event: "ProposalCreated" | "VoteCast") => [
+    codec.topic(event),
+    `0x${input.proposalId.toString(16).padStart(64, "0")}`,
+  ];
   try {
     const chainId = uint(await rpc("eth_chainId", []));
     if (chainId !== input.chainId)
@@ -167,7 +163,13 @@ export async function runVerification(
     evidence.proposal = proposal;
     if (proposal.createdBlock > head)
       return finish("INCOMPLETE", "NOT_CONFIRMED", "Proposal chưa được xác nhận tại H.");
-    const creation = await logs("ProposalCreated", proposal.createdBlock, proposal.createdBlock);
+    const creation = await session.logs(
+      input.govVote,
+      filter("ProposalCreated"),
+      proposal.createdBlock,
+      proposal.createdBlock,
+      (log) => codec.event("ProposalCreated", log),
+    );
     const created = new Map<string, ProposalEvidence>();
     for (const { pos, args } of creation) {
       if (!addressValid(args.proposer) || typeof args.title !== "string")
@@ -218,9 +220,15 @@ export async function runVerification(
     if (creationBlock.hash.toLowerCase() !== evidence.created.blockHash.toLowerCase())
       return finish("INCOMPLETE", "ANCHOR_CHANGED", "Hash block ProposalCreated không khớp.");
     evidence.votes = [];
-    for (let from = proposal.createdBlock; from <= head; from += budget.rangeSize) {
-      const to = from + budget.rangeSize - 1n < head ? from + budget.rangeSize - 1n : head;
-      for (const { pos, args } of await logs("VoteCast", from, to)) {
+    const voteRanges = session.logRanges(
+      input.govVote,
+      filter("VoteCast"),
+      proposal.createdBlock,
+      head,
+      (log) => codec.event("VoteCast", log),
+    );
+    for await (const { from, to, value } of voteRanges) {
+      for (const { pos, args } of value) {
         if (!addressValid(args.voter) || typeof args.support !== "boolean")
           return incomplete("MALFORMED_EVENT", "VoteCast thiếu voter hoặc support.");
         const v: VoteEvidence = {

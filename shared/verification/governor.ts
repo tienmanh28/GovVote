@@ -220,7 +220,11 @@ export async function runGovernorVerification(
   options: SessionOptions = {},
 ): Promise<GovernorResult> {
   const budget = { ...DEFAULT_BUDGET, ...input.budget };
-  const { stats, check, rpc, block, call, hasCode, logs } = createSession(request, budget, options);
+  const { stats, check, rpc, block, call, hasCode, logs, logRanges } = createSession(
+    request,
+    budget,
+    options,
+  );
   let context: GovernorResult["context"];
   let evidence: GovernorEvidence | undefined;
   let calculated: GovernorCalculated | undefined;
@@ -256,30 +260,41 @@ export async function runGovernorVerification(
       (raw) => codec.decode(target, name, raw),
       at,
     );
-  /** Log của Governor trong [from, to], chỉ giữ log thuộc proposal đang kiểm. */
-  async function events(names: GovernorEvent[], from: bigint, to: bigint): Promise<Decoded[]> {
-    const found = await logs(input.governor, [names.map(codec.topic)], from, to, codec.event);
-    for (const { pos } of found)
-      if (!eq(pos.address, input.governor) || pos.blockNumber < from || pos.blockNumber > to)
-        mismatch("EVENT_SCOPE", "RPC trả log ngoài contract hoặc ngoài khoảng block đã hỏi.");
-      else if (pos.blockNumber === context!.head && !eq(pos.blockHash, context!.hash))
-        incomplete("ANCHOR_CHANGED", "Log thuộc một nhánh khác của block tham chiếu.");
-    stats.ranges++;
-    stats.through = to;
-    options.onProgress?.({ ...stats });
-    return found.filter(({ args }) => args.args.proposalId === input.proposalId);
-  }
-  /** Quét xuôi theo từng khoảng; `done` cho phép dừng sớm khi đã thấy event cần tìm. */
+  /**
+   * Quét log của Governor trong [from, to] theo từng khúc, chỉ giữ log thuộc proposal đang kiểm.
+   * `done` cho phép dừng sớm khi đã thấy event cần tìm; `backward` quét từ `to` lùi về.
+   */
   async function scan(
     names: GovernorEvent[],
     from: bigint,
     to: bigint,
     done: (found: Decoded[]) => boolean = () => false,
+    backward = false,
   ): Promise<Decoded[]> {
     const found: Decoded[] = [];
-    for (let start = from; start <= to && !done(found); start += budget.rangeSize) {
-      const end = start + budget.rangeSize - 1n;
-      found.push(...(await events(names, start, end < to ? end : to)));
+    const chunks = logRanges(
+      input.governor,
+      [names.map(codec.topic)],
+      from,
+      to,
+      codec.event,
+      backward,
+    );
+    for await (const chunk of chunks) {
+      for (const { pos } of chunk.value)
+        if (
+          !eq(pos.address, input.governor) ||
+          pos.blockNumber < chunk.from ||
+          pos.blockNumber > chunk.to
+        )
+          mismatch("EVENT_SCOPE", "RPC trả log ngoài contract hoặc ngoài khoảng block đã hỏi.");
+        else if (pos.blockNumber === context!.head && !eq(pos.blockHash, context!.hash))
+          incomplete("ANCHOR_CHANGED", "Log thuộc một nhánh khác của block tham chiếu.");
+      stats.ranges++;
+      stats.through = chunk.to;
+      options.onProgress?.({ ...stats });
+      found.push(...chunk.value.filter(({ args }) => args.args.proposalId === input.proposalId));
+      if (done(found)) break;
     }
     return uniqueLogs(found);
   }
@@ -352,13 +367,8 @@ export async function runGovernorVerification(
     };
 
     // --- 1. ProposalCreated: nằm ngay trước snapshot, nên quét lùi từ đó
-    let created: Decoded[] = [];
     const last = snapshot < head ? snapshot : head;
-    for (let end = last; created.length === 0; end -= budget.rangeSize) {
-      const start = end >= budget.rangeSize ? end - budget.rangeSize + 1n : 0n;
-      created = uniqueLogs(await events(["ProposalCreated"], start, end));
-      if (start === 0n) break;
-    }
+    const created = await scan(["ProposalCreated"], 0n, last, (f) => f.length > 0, true);
     if (created.length === 0)
       return finish("INCOMPLETE", "MISSING_DATA", "Không tìm thấy event ProposalCreated.");
     if (created.length !== 1)

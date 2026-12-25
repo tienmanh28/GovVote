@@ -26,6 +26,7 @@ Thay đổi mới ghi vào `Unreleased`; khi phát hành thì chuyển xuống d
 - E2E v2 trên contract thật ở Anvil, chạy trong CI: chi quỹ trọn vòng, phiếu ký do ví khác nộp, guardian hủy, một ví không đủ thông qua.
 - Web hai ngôn ngữ, mặc định tiếng Việt: nút VI | EN, link `?lang=en`, nhớ lựa chọn. CLI giữ nguyên.
 - Máy có nhiều ví (EIP-6963) thì người dùng được chọn ví.
+- Đọc log theo khúc cho web và CLI: RPC giới hạn khoảng block của `eth_getLogs` thì tự thu nhỏ (tối đa 16 lần mỗi phiên); thiếu khúc nào cũng không ra `VERIFIED`.
 - Giá trị RPC dự phòng đã đo cho Sepolia ở [docs/hosting-cloudflare.md](docs/hosting-cloudflare.md); Owner tự đặt biến.
 
 ### Sửa
