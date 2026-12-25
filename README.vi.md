@@ -112,7 +112,16 @@ Phiên bản npm được ghim chính xác trong `package.json` (không dùng `^
 
 ## Quick start (chạy nhanh trên Anvil cục bộ)
 
-Cần có: Foundry, Node.js 24+, git kèm submodule (`git submodule update --init --recursive`).
+Cần có: Git, Foundry 1.7.1 (bản CI dùng) và Node.js 24+.
+
+**0. Lấy code** (thư viện là git submodule, tức repo con nằm trong repo, nên phải clone kèm `--recurse-submodules`)
+
+```bash
+git clone --recurse-submodules https://github.com/tienmanh28/GovVote.git
+cd GovVote
+```
+
+Lỡ clone thiếu submodule thì chạy `git submodule update --init --recursive`. Mọi bước dưới đây đều bắt đầu từ thư mục gốc của repo.
 
 **1. Build và test contract**
 
@@ -161,11 +170,16 @@ npm run dev
 
 **5. Tự kiểm tally** (chỉ đọc, không cần ví)
 
+CLI chỉ đọc block đã có 12 block xác nhận, còn chain Anvil mới tạo ngắn hơn thế. Đào thêm 13 block trước (`0xd` là 13 viết theo hệ 16):
+
 ```bash
+cast rpc anvil_mine 0xd --rpc-url http://127.0.0.1:8545
 cd scripts/verify
 npm ci --ignore-scripts
 GOV_VOTE=<địa chỉ GovVote> npm run verify
 ```
+
+Ngay sau bước 3 chưa có proposal nào, nên kết quả đúng là bảng trống và `VERIFIED`. Muốn có phiếu để kiểm thì làm theo vòng đời demo ở link trong bước 3.
 
 Exit code 0 là VERIFIED (khớp), 1 là MISMATCH (lệch), 2 là lỗi cấu hình hoặc RPC; strict còn trả 3 khi INCOMPLETE (chưa đủ bằng chứng). `GOV_RPC_URL` thay cho mặc định `http://127.0.0.1:8545`. Không đặt `GOV_PROPOSAL_ID` thì CLI chạy chế độ legacy tally (đếm phiếu kiểu cũ); đặt `GOV_PROPOSAL_ID` (kèm `GOV_TOKEN`) thì chạy kiểm tra strict (chặt) cho từng proposal.
 
@@ -179,16 +193,15 @@ Sepolia bắt buộc `TOKEN_RECIPIENT` là broadcaster thực, nhận toàn bộ
 
 | Lớp | Phạm vi | Kết quả |
 |---|---|---|
-| Foundry unit | quy tắc GovToken và GovVote, các nhánh revert, block biên | nằm trong 53 |
-| Foundry fuzz (đầu vào ngẫu nhiên) | 1.000 runs mỗi test (weight bằng past votes, biên threshold, ...) | nằm trong 53 |
-| Foundry invariant (bất biến) | 256 runs, depth 50: tally, mỗi voter một phiếu, tally đóng băng sau deadline | nằm trong 53 |
-| **Tổng `forge test`** | 5 suite: 53 test cũ + 1 test script (11 tình huống guard/phân phối) | **54 passed** |
+| Foundry, contract v1 | unit, fuzz (đầu vào ngẫu nhiên, 1.000 runs) và invariant (bất biến, 256 runs, depth 50) cho GovToken và GovVote, kèm guard của script deploy | 54 passed |
+| Foundry, Governor v2 | unit 34, chữ ký EIP-712 9, fuzz 3 và invariant 3 (256 runs, depth 100): trọn vòng đời, quorum, guardian, quyền trên quỹ, reentrancy | 49 passed |
+| **Tổng `forge test`** | 9 suite | **103 passed** |
 | Mutation (CLI, cố ý làm hỏng code) | Bỏ bước khử log trùng trong `aggregateVotes` thì test CLI phát hiện | phát hiện được |
 | Vitest (frontend) | map lỗi, bộ đếm byte, máy trạng thái giao dịch, verification core, logic RPC/session | **233 passed** (16 file) |
-| Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block | **37 passed** |
+| Node test runner (CLI) | các ca của `scripts/verify`: log trùng, thiếu log, cửa sổ block, chain quá ngắn | **38 passed** |
 | Playwright (trình duyệt) | validation 53, reliability 12, final UI 3, E2E 21 | **89 passed** |
 
-Giới hạn độ phủ đã biết: bộ invariant không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md).
+Giới hạn độ phủ đã biết của bộ v1: nó không thường xuyên chạm tới mọi kết quả. Trên 40 seed, chỉ 25% run có ít nhất một proposal Succeeded và 32,5% có ít nhất một proposal Defeated có phiếu. Các nhánh kết quả này được kiểm bằng unit test xác định (deterministic) thay thế. Chi tiết: [docs/phase2a-invariant-report.md](docs/phase2a-invariant-report.md). Bộ v2 khắc phục điều này: CI chạy [scripts/ci/invariant-coverage.sh](scripts/ci/invariant-coverage.sh) và báo đỏ nếu dưới 85% lượt chạm Succeeded (đo được: khoảng 99%) hoặc dưới 70% chạm Executed (đo được: khoảng 94%).
 
 ## Bảo mật và giới hạn đã biết
 
@@ -205,8 +218,8 @@ Lấy từ [docs/threat-model.md](docs/threat-model.md) và ghi chép tiến đ�
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `src/` | `GovToken.sol`, `GovVote.sol` |
-| `test/` | unit, fuzz, invariant test, `mocks/` |
+| `src/` | `GovToken.sol`, `GovVote.sol` (v1, đang chạy trên Sepolia); `v2/GovVoteGovernor.sol` (đang làm) |
+| `test/` | unit, fuzz, invariant test, `mocks/`; `v2/` cho Governor |
 | `script/` | `Deploy.s.sol`, `SeedDemo.s.sol` |
 | `frontend/` | ứng dụng React; unit test ở `tests/`, E2E ở `e2e/`, kiểm tra trình duyệt bổ sung ở `validation/` |
 | `shared/verification/` | logic verification dùng chung cho frontend và CLI |
@@ -218,18 +231,21 @@ Tài liệu (phần lớn bằng tiếng Việt):
 
 - Đặc tả: [docs/GovVote_Thiet_ke_v1.1.pdf](docs/GovVote_Thiet_ke_v1.1.pdf) (v1.1 là phiên bản bản thiết kế, không phải phiên bản sản phẩm)
 - Nghiệm thu Sepolia bằng MetaMask: [docs/acceptance-sepolia.md](docs/acceptance-sepolia.md)
-- Threat model (mô hình mối đe dọa): [docs/threat-model.md](docs/threat-model.md)
+- Threat model (mô hình mối đe dọa): [docs/threat-model.md](docs/threat-model.md), bản v2: [docs/v2/threat-model.md](docs/v2/threat-model.md)
 - ADR (ghi chép quyết định kiến trúc): [docs/adr.md](docs/adr.md)
 - Báo cáo các phase: [Phase 1 demo](docs/phase1-demo-report.md), [Phase 2A invariant](docs/phase2a-invariant-report.md), [Phase 2B verify](docs/phase2b-verify-report.md), [Phase 3 frontend](docs/phase3-frontend-report.md)
 - Nhật ký tiến độ: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## Roadmap
 
-Ý tưởng cho các phiên bản sau, chưa bắt đầu cái nào:
+**2.0.0, đang làm.** Contract v2 và test nằm ở `src/v2/` và `test/v2/`. Bản này **chưa deploy**; trang web đang chạy vẫn là v1. Thiết kế: [docs/v2/design.md](docs/v2/design.md).
 
-- Giao diện tiếng Anh
-- Review bảo mật độc lập
-- Timelock (khóa chờ) và thực thi on-chain, cần contract mới (2.0.0)
+- Thực thi on-chain: proposal thắng đi qua timelock (khóa chờ) rồi mới chi tiền từ quỹ (OpenZeppelin Governor và TimelockController)
+- Bỏ phiếu bằng chữ ký EIP-712, ví khác nộp hộ
+- Phiếu trắng Abstain, quorum 30%, và guardian (ví gác cổng) chỉ có quyền hủy
+- Indexer lịch sử vote kèm REST API, giao diện tiếng Anh, ví trên điện thoại, RPC dự phòng
+
+2.0.0 không gồm audit bảo mật độc lập.
 
 Cách nâng số phiên bản ghi ở [CHANGELOG](CHANGELOG.md).
 

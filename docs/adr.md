@@ -1,10 +1,10 @@
-# GovVote v1.1: Architecture Decision Records (ADR)
+# GovVote: Architecture Decision Records (ADR)
 
 ADR (bản ghi quyết định kiến trúc) ghi lại các quyết định có trade-off mà đặc tả mục 3.7 yêu cầu phải ghi.
 
 GovVote không có owner và cấu hình là immutable. Vì vậy, thay đổi bất kỳ ADR nào đều có nghĩa là **deploy một phiên bản mới**, giữ bản cũ để kiểm chứng lịch sử, và thông báo địa chỉ mới (mục 3.7).
 
-Đặc tả gốc là `docs/GovVote_Thiet_ke_v1.1.pdf`. Trích dẫn trong tài liệu này ghi theo số mục.
+ADR 1 tới 5 là của v1, đặc tả gốc là `docs/GovVote_Thiet_ke_v1.1.pdf`, trích dẫn theo số mục. ADR 6 trở đi là của v2, đặc tả ở [v2/design.md](v2/design.md).
 
 ---
 
@@ -119,6 +119,39 @@ GovVote không có owner và cấu hình là immutable. Vì vậy, thay đổi b
   - UI có thể hiển thị quorum ước tính trong lúc Pending nhờ tổng cung cố định (mục 3.6).
 - **Test:** `test_TotalSupplyFixed`, `test_QuorumUsesSnapshotSupply`, `test_QuorumRoundsUp`, `invariant_I1_TallyWithinSnapshotSupply`.
 - **Tham chiếu đặc tả:** bảng quyết định đã chốt, mục 1.2, 2.1, 2.5, 3.2, 3.6, 3.7, 4.2.
+
+---
+
+## ADR 6: v2 dùng OpenZeppelin Governor và Timelock, thay ADR 1 và ADR 3 cho v2
+
+- **Trạng thái:** Đã chấp nhận (v2, Owner duyệt 25/12/2026). ADR 1 và ADR 3 vẫn đúng với v1 đang chạy trên Sepolia.
+- **Bối cảnh:** v2 cần proposal thắng chi được tiền từ quỹ. Tự viết phần thực thi, khóa chờ và chữ ký thì rủi ro cao hơn hẳn phần đếm phiếu của v1.
+- **Quyết định:** `GovVoteGovernor` chỉ ghép module OpenZeppelin 5.6.1. Quorum theo cách của `GovernorCountingSimple`: For + Abstain, không tính Against. Quỹ nằm ở `TimelockController`.
+- **Phương án bị loại:** mở rộng `GovVote` tự viết; giữ cách đếm For + Against của v1 bằng cách override `_quorumReached`. Cách sau làm sai `COUNTING_MODE()`, chuỗi mà các công cụ bên ngoài đọc để hiểu luật đếm phiếu.
+- **Hệ quả:** phiếu Against không còn giúp đạt quorum. Tiêu đề và mô tả nằm trong event, không nằm trong storage, nên ADR 4 chỉ áp dụng cho v1.
+
+## ADR 7: Quorum 30% và nạp quỹ từ ví lớn nhất
+
+- **Trạng thái:** Đã chấp nhận (v2, Owner duyệt 25/12/2026).
+- **Bối cảnh:** ở v1, Alice giữ 40% GOV, quorum 10%, nên một mình Alice thông qua được mọi thứ.
+- **Quyết định:** Alice chuyển 200.000 GOV vào quỹ, còn 20%. Ví lớn nhất là Bob với 25%. Quorum đặt 30%.
+- **Phương án bị loại:** giữ phân phối cũ và đặt quorum trên 40%. Cách này cũng chặn được một ví, nhưng khiến proposal khó đạt quorum hơn mức cần thiết.
+- **Hệ quả:** hai ví demo bất kỳ cùng bỏ For là đủ nếu không ai chống. Ai gom từ 300.000 GOV vẫn tự đạt quorum.
+- **Test:** `test_NoSingleWalletPassesButAnyPairDoes`, `test_QuorumBoundary`.
+
+## ADR 8: Guardian chỉ có quyền hủy
+
+- **Trạng thái:** Đã chấp nhận (v2, Owner duyệt 25/12/2026).
+- **Quyết định:** dùng `GovernorProposalGuardian`. Guardian hủy được proposal ở mọi trạng thái trước khi thực thi, không có vai trò nào trên Timelock. Người tạo chỉ hủy được khi còn Pending.
+- **Phương án bị loại:** cấp `CANCELLER_ROLE` trên Timelock cho một ví (chỉ hủy được lúc Queued); cho người tạo hủy ở mọi trạng thái (người tạo rút lại được proposal đã thắng).
+- **Hệ quả:** thêm một điểm tin cậy: guardian chặn được mọi proposal, kể cả proposal thay chính nó.
+
+## ADR 9: Chỉ Governor được thực thi trên Timelock
+
+- **Trạng thái:** Đã chấp nhận (v2, 25/12/2026).
+- **Quyết định:** `EXECUTOR_ROLE` cấp cho Governor, không mở cho `address(0)`. Ai cũng gọi được `governor.execute`, nên không ai chặn được việc thực thi.
+- **Lý do:** gọi thẳng Timelock thì quỹ vẫn chi nhưng Governor không phát `ProposalExecuted`. Web, CLI và indexer sẽ phải theo dõi hai nguồn event.
+- **Test:** `test_RevertWhenExecutingDirectlyOnTimelock`.
 
 ---
 

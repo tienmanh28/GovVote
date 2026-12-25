@@ -3,13 +3,14 @@
 > Quy tắc làm việc: `AGENTS.md`. Nhật ký chi tiết từng bước: `docs/PROGRESS.md` (dài, các mục số 1–6 ở cuối đã cũ từ 14/11).
 > File này chỉ giữ Snapshot ngắn và Timeline. Test và git là sự thật; nếu lệch, tin git/CI rồi sửa file này.
 
-## Snapshot (đo ngày 24/12/2026, tối đa 40 dòng)
+## Snapshot (đo ngày 25/12/2026, tối đa 40 dòng)
 
+- **Đang làm 2.0.0** theo [v2/design.md](v2/design.md). Bước 1 và 2 (tài liệu, contract, test) ở nhánh `feat/v2-contracts`. Contract v2 chưa deploy, chưa review độc lập, chưa audit.
 - **Phiên bản sản phẩm: 1.0.0**, đặt trong `frontend/package.json` và `scripts/verify/package.json`; quy tắc nâng số ở `CHANGELOG.md`. "v1.1" là phiên bản bản thiết kế.
-- main = `592fa05` (merge PR #18) khi mở PR phát hành v1.0.0. PR #1 tới #18 đã merge. Kiểm bằng `git rev-parse origin/main`.
+- main = `1de4d3b` (merge PR #19, tag `v1.0.0`) khi mở nhánh này. PR #1 tới #19 đã merge. Kiểm bằng `git rev-parse origin/main`.
 - CI trên main: xem lượt mới nhất bằng `gh run list --branch main`.
-- Số test chuẩn: Forge 54, Vitest 233 (gồm 48 test tương phản của theme), CLI 37, Playwright 89 (53 + 12 + 3 + 21).
-- Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime. `src/` đóng băng, không được đổi.
+- Số test chuẩn: Forge 103 (v1 54, v2 49), Vitest 233 (gồm 48 test tương phản của theme), CLI 38, Playwright 89 (53 + 12 + 3 + 21).
+- Bytecode chuẩn (`forge build --sizes`): GovToken 6.846 B, GovVote 4.603 B runtime (v1, đóng băng). GovVoteGovernor 20.867 B, giới hạn 24.576 B.
 - **Sepolia: đã deploy 23/12/2026** từ `9b0a131`. Bằng chứng: [sepolia-deployment.md](sepolia-deployment.md).
   - GovToken `0x6eC40B4f56E41CB3Ea7fD41B5aB1D932F0Dd7156`, GovVote `0x62c7D0dF010300Da78FAc5a96b7CCC8ea7EBC636`; Owner xác nhận cả hai "Verified" trên Etherscan.
   - Đã phân phối đủ 1.000.000 GOV cho 4 ví demo; deployer `0xC93A6A367C209E86491EaFA3B41b3C8436C72B8E` còn 0 GOV.
@@ -25,15 +26,16 @@
 
 ### Foundry 1.7.1 riêng cho dự án
 
-Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp 6 invariant thành 1 kết quả nên báo 49 test thay vì 54. Cài riêng, không đổi bản mặc định của máy:
+Dự án và CI ghim 1.7.1. Bản 1.10.1 gộp các invariant của một contract thành 1 kết quả nên báo ít test hơn. Cài riêng, không đổi bản mặc định của máy:
 
 - Cài một lần: `FOUNDRY_DIR="$HOME/.foundry-1.7.1" foundryup --install 1.7.1`
 - Mỗi terminal: `export PATH="$HOME/.foundry-1.7.1/bin:$PATH"`, rồi `forge --version` phải ra 1.7.1.
 
 ### Bước tiếp theo (mỗi bước cần Owner duyệt)
 
-1. Owner review và merge PR `release/v1.0.0`, rồi gắn tag `v1.0.0` và tạo GitHub Release từ `docs/releases/v1.0.0.md`.
-2. Theo dõi yêu cầu gỡ cảnh báo của MetaMask (link trong acceptance-sepolia.md).
+1. Owner review và merge PR `feat/v2-contracts`.
+2. Review độc lập contract v2 bằng phiên AI mới, chỉ đọc; các bước sau đó theo mục 7 của [v2/design.md](v2/design.md).
+3. Theo dõi yêu cầu gỡ cảnh báo của MetaMask (link trong acceptance-sepolia.md).
 
 ### Nợ (chỉ liệt kê, chưa xử lý)
 
@@ -83,4 +85,5 @@ Ký/gửi giao dịch, deploy, push, merge, đổi ruleset: luôn hỏi lại Ow
 | 2026-12-23 | Hosting Cloudflare Pages; delegate, tạo và bỏ phiếu hai proposal bằng MetaMask thật                               | `docs/acceptance-sepolia.md`          |
 | 2026-12-23 | PR #17 merged: hết giật trang khi có block mới                                                                    | merge `c12de67`                       |
 | 2026-12-23 | PR #18 merged: gọn giao diện điện thoại và trang xác minh                                                         | merge `592fa05`                       |
-| 2026-12-24 | Hai proposal hết hạn: #1 Defeated, #2 Succeeded; chuẩn bị v1.0.0                                                  | nhánh `release/v1.0.0`, xem PR        |
+| 2026-12-24 | Hai proposal hết hạn: #1 Defeated, #2 Succeeded; phát hành v1.0.0                                                  | PR #19, merge `1de4d3b`, tag `v1.0.0` |
+| 2026-12-25 | Owner duyệt thiết kế v2; contract GovVoteGovernor và 49 test                                                      | nhánh `feat/v2-contracts`, xem PR     |
