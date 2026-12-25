@@ -23,6 +23,8 @@ import { readChainConfig, ChainConfigError } from "./chain.ts";
 import { chainProfile, chainError, DEFAULT_CHAIN_PROFILE } from "../../../shared/chains.ts";
 
 class ConfigError extends Error {}
+/** Chain còn quá ngắn. Thông điệp chỉ chứa số block và số xác nhận nên in ra được, không lộ cấu hình. */
+class ChainTooShortError extends Error {}
 
 function readConfig(): { rpcUrl: string; gov: Address } {
   const { rpcUrl } = readChainConfig(process.env);
@@ -72,7 +74,12 @@ async function main(): Promise<number> {
   const latest = await client.getBlockNumber();
   const head = latest - confirmations;
   if (head < 1n)
-    throw new ConfigError(`Chain mới có ${latest} block, chưa đủ ${confirmations} block xác nhận`);
+    throw new ChainTooShortError(
+      `Chain mới tới block ${latest}, cần ít nhất block ${confirmations + 1n} vì phải chờ ${confirmations} block xác nhận.` +
+        (profile === DEFAULT_CHAIN_PROFILE
+          ? " Với Anvil, chạy: cast rpc anvil_mine 0xd --rpc-url http://127.0.0.1:8545"
+          : ""),
+    );
 
   // Vì sao mọi phép đọc đều ở CÙNG block `head`:
   // storage là ảnh chụp tại một block; log là lịch sử tới block đó. Nếu đọc storage ở `latest` nhưng log
@@ -125,7 +132,7 @@ main().then(
   (err: unknown) => {
     // Không in error transport/raw input: chúng có thể chứa credentials của RPC URL.
     console.error(
-      err instanceof ChainConfigError
+      err instanceof ChainConfigError || err instanceof ChainTooShortError
         ? err.message
         : err instanceof ConfigError
           ? `Lỗi cấu hình legacy: kiểm tra GOV_VOTE và chain ${chainProfile(process.env.GOV_CHAIN_ID ?? DEFAULT_CHAIN_PROFILE.chainId)!.name}.`

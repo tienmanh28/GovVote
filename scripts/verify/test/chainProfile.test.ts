@@ -11,6 +11,7 @@ async function withRpc(
   run: (url: string, calls: { method: string; params: unknown[] }[]) => Promise<void>,
   strict: boolean,
   actual = "0xaa36a7",
+  latest = "0xa4",
 ) {
   const fixture = rpcFixture();
   const calls: { method: string; params: unknown[] }[] = [];
@@ -23,7 +24,7 @@ async function withRpc(
     let result;
     if (request.method === "eth_chainId") result = actual;
     else if (strict) result = await fixture.request(request.method, request.params);
-    else if (request.method === "eth_blockNumber") result = "0xa4";
+    else if (request.method === "eth_blockNumber") result = latest;
     else if (request.method === "eth_getCode") result = "0x6000";
     else if (request.method === "eth_call") result = `0x${"0".repeat(64)}`;
     else if (request.method === "eth_getLogs") result = [];
@@ -101,3 +102,20 @@ for (const strict of [true, false]) {
     );
   });
 }
+test("legacy: chain Anvil quá ngắn thì nói rõ thiếu block và cách thêm block", async () => {
+  await withRpc(
+    async (url, calls) => {
+      const result = await cli(false, "31337", url);
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /Chain mới tới block 2, cần ít nhất block 13/);
+      assert.match(result.stderr, /cast rpc anvil_mine 0xd/);
+      assert.deepEqual(
+        calls.map((call) => call.method),
+        ["eth_chainId", "eth_blockNumber"],
+      );
+    },
+    false,
+    "0x7a69",
+    "0x2",
+  );
+});
