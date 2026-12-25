@@ -622,6 +622,22 @@ Phase 3, từng bước, theo bảng trạng thái trong `docs/phase3-frontend-r
 - **C5:** threat-model thêm hosting/CSP và giới hạn. Cloudflare dashboard/header CDN/domain/TLS, RPC public/CORS và MetaMask/mobile thật **chưa xác minh** (F1); CSP không bảo vệ khi bundle cùng origin hoặc RPC được phép bị chiếm/nói dối. Không deploy Sepolia/Cloudflare, không bắt đầu D2/D3; không sửa contract, script, spec, test cũ, dependency hoặc CI; label CI cũ ghi64 nhưng số thực sau thêm test là66.
 - Bằng chứng local tại docs/p4-e1-evidence; CI của PR-C chưa xác minh tại commit checkpoint này, sẽ watch sau push. Git snapshot trước commit: branchC từ1e8b944, modified frontend/vite.config.ts và docs/threat-model.md, mới policy/public header/Nodepin/4unit/2browser/docs hosting/evidence; tất cả do phiên này tạo, không xóa/ghi đè thay đổi Owner.
 
+## Bước 6 v2: song ngữ, ví điện thoại, RPC dự phòng (26/12/2026, Claude Code)
+
+Đã làm, trên nhánh `feat/v2-i18n-mobile-rpc` (từ `c36f5d2`):
+
+- `b960e4e`: dictionary `frontend/src/i18n/` (vi là khuôn kiểu, en thiếu key thì typecheck lỗi), nút VI | EN, `?lang`.
+- `74b71e5`: deep link `link.metamask.io/dapp/...`, EIP-6963, danh sách chọn ví.
+- `263c9f1`: transport không đổi RPC vì lỗi `eth_getLogs`; đo RPC, ghi ở `docs/hosting-cloudflare.md`.
+
+Bằng chứng local: typecheck và format sạch, Vitest 362/362, Playwright validation 53 + 3, reliability 13, e2e v1 23, e2e v2 7.
+
+Chưa xác minh: link MetaMask trên điện thoại thật (app có giữ `?lang` và phần sau `#` không); ví EIP-6963 thật; RPC dự phòng trên `govvote.pages.dev`. `frontend/.env.example` không được đọc hay sửa (luật cấm đọc `.env.*`).
+
+Để Owner quyết: trên RPC dự phòng, Verify và mô tả proposal v2 không chạy vì cần `eth_getLogs` khoảng 10.000 block. Muốn chạy được phải chia nhỏ khoảng ở `shared/verification` (đổi cả CLI) hoặc tìm RPC miễn phí khác.
+
+Lỗi vặt khi chạy local: `anvil_reset` giữa chừng làm `forge script` kẹt vì `cache/Deploy.s.sol/31337/*.recovery.json`; chuyển thư mục `31337` của `cache/` và `broadcast/` ra chỗ khác thì hết.
+
 ## 3. Việc kế tiếp (theo thứ tự)
 
 1. Bước 10 Phase 3: đã PASS. Không còn việc dở.
