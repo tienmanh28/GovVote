@@ -1,5 +1,6 @@
-// Điểm vào của Worker: cron đồng bộ event vào D1.
+// Điểm vào của Worker: cron đồng bộ event vào D1, fetch phục vụ API chỉ đọc.
 import { createHttpRequest } from "../../shared/verification/http.ts";
+import { handleRequest } from "./api.ts";
 import { readConfig, type Env } from "./config.ts";
 import { recordError, sync } from "./sync.ts";
 
@@ -18,6 +19,7 @@ export async function runSync(env: Env) {
 }
 
 export default {
+  fetch: (request, env) => handleRequest(request, env),
   async scheduled(_event, env) {
     const result = await runSync(env);
     if (result.error) console.error(`sync: ${result.error}`);

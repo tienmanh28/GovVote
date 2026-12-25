@@ -19,10 +19,10 @@ export type SyncResult = { lastBlock?: bigint; logs: number; error?: string };
 const hex = (n: bigint) => `0x${n.toString(16)}`;
 
 async function blockAt(rpc: RpcRequest, at: bigint | "latest") {
-  const block = (await rpc("eth_getBlockByNumber", [
-    at === "latest" ? at : hex(at),
-    false,
-  ])) as { number?: string; hash?: string } | null;
+  const block = (await rpc("eth_getBlockByNumber", [at === "latest" ? at : hex(at), false])) as {
+    number?: string;
+    hash?: string;
+  } | null;
   if (!block?.number || !block.hash) throw new Error("MISSING_BLOCK");
   return { number: BigInt(block.number), hash: block.hash };
 }
